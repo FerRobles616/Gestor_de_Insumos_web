@@ -1,0 +1,2412 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Empresa Demo — Gestor de Insumos</title>
+<style>
+/* ══════════════════════════════════════════════════════════════════════
+   Diseño claro: menú lateral azul, tarjetas blancas redondeadas,
+   botones píldora, tipografía Nunito Sans (incluida, funciona sin internet)
+   ══════════════════════════════════════════════════════════════════════ */
+@font-face{font-family:"Nunito Sans";font-weight:400;font-style:normal;font-display:swap;src:url(/static/vendor/fonts/nunito-sans-400.woff2) format("woff2")}
+@font-face{font-family:"Nunito Sans";font-weight:600;font-style:normal;font-display:swap;src:url(/static/vendor/fonts/nunito-sans-600.woff2) format("woff2")}
+@font-face{font-family:"Nunito Sans";font-weight:700;font-style:normal;font-display:swap;src:url(/static/vendor/fonts/nunito-sans-700.woff2) format("woff2")}
+@font-face{font-family:"Nunito Sans";font-weight:800;font-style:normal;font-display:swap;src:url(/static/vendor/fonts/nunito-sans-800.woff2) format("woff2")}
+:root{
+  --bg:#F4F7FB; --bg2:#FFFFFF; --bg3:#F1F5FA;
+  --accent:#2D98DA; --accent-osc:#1F7FC0; --accent2:#4B6CF0;
+  --success:#1FA971; --danger:#E5484D; --warning:#E8A317;
+  --text:#1F2A37; --text2:#6B7787; --border:#E3E9F1; --sel:#E6F2FB; --hover:#F6F9FD;
+  --side-w:250px;
+  --sombra:0 4px 30px rgba(20,45,80,.08);
+  --sombra-chica:0 2px 10px rgba(20,45,80,.07);
+  --radio:20px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Nunito Sans","Segoe UI",system-ui,sans-serif;font-size:14.5px;line-height:1.45;-webkit-font-smoothing:antialiased}
+::selection{background:#CFE6F7}
+
+/* ── Menú lateral ── */
+.sidebar{position:fixed;top:0;left:0;bottom:0;width:var(--side-w);z-index:45;display:flex;flex-direction:column;
+  padding:20px 14px 16px;color:#fff;background:linear-gradient(165deg,#4DB0F3 0%,#2D98DA 55%,#1D7EC4 100%);
+  box-shadow:4px 0 28px rgba(29,126,196,.20);transition:transform .25s ease}
+.marca{display:flex;align-items:center;gap:12px;padding:2px 8px 20px;margin-bottom:12px;border-bottom:1px solid rgba(255,255,255,.22)}
+.marca .logo{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.2);display:grid;place-items:center;flex-shrink:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.marca .logo svg{width:26px;height:26px}
+.marca b{display:block;font-size:17px;font-weight:800;letter-spacing:.01em;line-height:1.15}
+.marca small{display:block;font-size:12.5px;opacity:.88;font-weight:600}
+#nav{display:flex;flex-direction:column;gap:4px}
+#nav button{display:flex;align-items:center;gap:12px;width:100%;background:none;border:none;color:rgba(255,255,255,.9);padding:11px 14px;
+  border-radius:12px;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;text-align:left;transition:background .15s,color .15s,box-shadow .15s}
+#nav button:hover{background:rgba(255,255,255,.15);color:#fff}
+#nav button.activo{background:#fff;color:var(--accent);box-shadow:0 6px 18px rgba(10,60,110,.18)}
+#nav button svg{width:20px;height:20px;flex-shrink:0}
+.side-pie{margin-top:auto;padding:14px 8px 0;border-top:1px solid rgba(255,255,255,.22);font-size:12px;opacity:.85;font-weight:600}
+.velo{display:none}
+
+/* ── Barra superior ── */
+.pagina{margin-left:var(--side-w);min-height:100vh;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:30;height:64px;display:flex;align-items:center;gap:14px;padding:0 28px;
+  background:rgba(255,255,255,.75);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);box-shadow:0 1px 8px rgba(0,0,0,.08)}
+.topbar .migas{font-size:14px;color:var(--text2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .migas b{color:var(--text);font-weight:800}
+.btn-menu{display:none;width:40px;height:40px;border-radius:12px;border:none;background:var(--bg3);color:var(--text);cursor:pointer;place-items:center;flex-shrink:0}
+.btn-menu svg{width:22px;height:22px}
+.estado-conn{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--text2);display:flex;align-items:center;gap:8px;background:var(--bg3);padding:7px 14px;border-radius:999px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 0 3px rgba(31,169,113,.18)}
+.dot.off{background:var(--danger);box-shadow:0 0 0 3px rgba(229,72,77,.18)}
+.fecha-hoy{font-size:13px;color:var(--text2);font-weight:600;white-space:nowrap}
+
+/* ── Contenido ── */
+main{padding:30px 32px 90px;max-width:1220px;width:100%;margin:0 auto}
+.tab{display:none;animation:aparecer .25s ease}
+.tab.activo{display:block}
+@keyframes aparecer{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h2{font-size:26px;margin:0 0 6px;font-weight:800;letter-spacing:-.01em;color:var(--text)}
+.muted{color:var(--text2);font-size:14px;margin-bottom:22px;max-width:860px}
+.card{background:var(--bg2);border:none;border-radius:var(--radio);padding:24px;margin-bottom:20px;box-shadow:var(--sombra)}
+label{display:block;font-size:13px;font-weight:700;color:#3B4757;margin-bottom:6px}
+input,select,textarea{width:100%;background:#fff;border:1px solid #D9E1EB;color:var(--text);border-radius:12px;padding:10px 14px;font-size:14.5px;font-family:inherit;transition:border-color .15s,box-shadow .15s}
+input::placeholder,textarea::placeholder{color:#9AA6B5}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px rgba(45,152,218,.15)}
+select{appearance:none;-webkit-appearance:none;padding-right:38px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='%232D98DA'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);padding:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
+.field{margin-bottom:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--accent);color:#fff;border:none;border-radius:999px;padding:10px 20px;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer;
+  box-shadow:0 6px 16px rgba(45,152,218,.25);transition:background .15s,box-shadow .15s,transform .05s;white-space:nowrap;text-decoration:none;line-height:1.2}
+.btn:hover{background:var(--accent-osc);box-shadow:0 8px 20px rgba(45,152,218,.32)}
+.btn:active{transform:translateY(1px)}
+.btn.secundario{background:#fff;color:#3B4757;box-shadow:none;border:1px solid #D9E1EB}
+.btn.secundario:hover{background:var(--hover);border-color:#C5D2E0}
+.btn.peligro{background:var(--danger);box-shadow:0 6px 16px rgba(229,72,77,.22)}
+.btn.peligro:hover{background:#CC3A3F}
+.btn.violeta{background:var(--accent2);box-shadow:0 6px 16px rgba(75,108,240,.25)}
+.btn.violeta:hover{background:#3A58D6}
+.btn:disabled{opacity:.55;cursor:default;box-shadow:none}
+label.btn{margin:0;font-size:14px;color:#fff}
+label.btn.secundario{color:#3B4757}
+.fila-botones{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:14px;flex-wrap:wrap}
+
+/* ── Tablas ── */
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid #EEF2F7;vertical-align:middle}
+th{color:var(--text2);font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;background:#F6F9FC}
+th:first-child{border-top-left-radius:12px}
+th:last-child{border-top-right-radius:12px}
+tbody tr:last-child td{border-bottom:none}
+tbody tr{transition:background .12s}
+tbody tr:hover td{background:var(--hover)}
+.card > table{margin:-6px 0}
+
+/* ── Etiquetas de estado ── */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge.enviado,.badge.abierto{background:#FFF4DB;color:#A86B00}
+.badge.recibido,.badge.cerrado{background:#E1F6EC;color:#13804F}
+.badge.pendiente{background:#EEF2F7;color:var(--text2)}
+.stock{display:inline-block;min-width:38px;text-align:center;padding:4px 10px;border-radius:999px;font-weight:800;font-size:12.5px;background:#E6F2FB;color:var(--accent-osc)}
+.stock.bajo{background:#FFF4DB;color:#A86B00}
+.stock.cero{background:#FDE8EA;color:#C2262D}
+.mov-pos{color:var(--success);font-weight:800}
+.mov-neg{color:var(--danger);font-weight:800}
+.acciones{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.acciones .btn,td .btn{padding:7px 14px;font-size:13px}
+.ticket-cod{font-family:Consolas,"Cascadia Mono",ui-monospace,monospace;font-weight:700;color:var(--accent);cursor:pointer;white-space:nowrap;background:#E6F2FB;padding:3px 9px;border-radius:8px;font-size:13px}
+.ticket-cod:hover{background:#D3E9F8}
+.ticket-box{background:#F3F7FF;border:1px solid #CBD7FB;border-radius:16px;padding:16px;margin-bottom:14px}
+.ticket-box h4{margin:0 0 6px;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ticket-box .resumen{font-size:13.5px;color:var(--text2);margin-bottom:12px}
+.ticket-box select{margin-bottom:10px}
+.aviso-ticket{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#F3F7FF;border:1px solid #CBD7FB;border-radius:16px;padding:14px 18px;margin-top:16px;font-size:14px}
+.chk-ticket{display:flex;align-items:center;gap:8px;margin-right:auto;font-size:14px;color:var(--text);font-weight:700;cursor:pointer}
+.chk-ticket input{width:18px}
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.toolbar input,.toolbar select{width:auto;min-width:200px;background-color:#fff;box-shadow:var(--sombra-chica);border-color:transparent}
+.toolbar input:focus,.toolbar select:focus{border-color:var(--accent)}
+.toolbar input[type=checkbox]{min-width:0;width:18px;height:18px;box-shadow:none;flex:none}
+#tablaEnvios td:last-child,#tablaInsumos td:last-child{white-space:nowrap}
+input[type=file]{padding:8px 10px;cursor:pointer}
+input[type=file]::file-selector-button{border:none;background:#E6F2FB;color:var(--accent-osc);font:inherit;font-weight:700;padding:6px 14px;border-radius:999px;margin-right:10px;cursor:pointer}
+.toolbar > strong{font-size:17px;font-weight:800}
+.items-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin-bottom:8px}
+.item-card{background:var(--bg3);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:10px}
+.item-card .campos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pill-grupo{display:inline-block;background:#E6F2FB;color:var(--accent-osc);font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;margin-left:6px}
+.two-cols{display:grid;grid-template-columns:.85fr 1.15fr;gap:22px;align-items:start}
+.hidden{display:none !important}
+.link-x{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;color:var(--danger);cursor:pointer;font-weight:800;transition:background .15s}
+.link-x:hover{background:#FDE8EA}
+.empty{color:var(--text2);padding:28px;text-align:center}
+#cardVerificar strong,#cardStockBajo strong{font-size:15px}
+
+/* ── Mensaje de estado (abajo) ── */
+.status{position:fixed;bottom:16px;left:calc(var(--side-w) + 24px);right:24px;z-index:35;background:#fff;border-radius:14px;padding:11px 18px;font-size:13.5px;font-weight:600;color:var(--text2);
+  box-shadow:0 8px 30px rgba(20,45,80,.14);border-left:4px solid var(--accent);max-width:900px;margin:0 auto;pointer-events:none;
+  opacity:0;transform:translateY(12px);transition:opacity .25s,transform .25s}
+.status.visible{opacity:1;transform:none}
+
+/* ── Resumen (tarjetas con números) ── */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:22px}
+.kpi{background:#fff;border-radius:var(--radio);padding:18px 18px;box-shadow:var(--sombra);display:flex;align-items:center;gap:14px;cursor:pointer;border:2px solid transparent;transition:transform .15s,border-color .15s;text-align:left;font:inherit;color:inherit}
+.kpi:hover{transform:translateY(-2px);border-color:#D3E9F8}
+.kpi .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex-shrink:0}
+.kpi .ico svg{width:22px;height:22px}
+.kpi .num{font-size:26px;font-weight:800;line-height:1}
+.kpi .txt{font-size:12.5px;color:var(--text2);font-weight:700;margin-top:4px}
+.kpi.azul .ico{background:#E6F2FB;color:var(--accent)}
+.kpi.verde .ico{background:#E1F6EC;color:var(--success)}
+.kpi.ambar .ico{background:#FFF4DB;color:#C98A00}
+.kpi.rojo .ico{background:#FDE8EA;color:var(--danger)}
+
+/* ── Escanear documento ── */
+.scan-cab{display:flex;gap:18px;align-items:center;justify-content:space-between}
+.scan-cab strong{font-size:16px}
+.scan-btn{white-space:nowrap}
+.scan-cuerpo{display:grid;grid-template-columns:210px 1fr;gap:18px;margin-top:16px}
+#scanVista{width:100%;max-height:300px;object-fit:contain;object-position:top;background:#fff;border-radius:12px;border:1px solid var(--border);box-shadow:var(--sombra-chica)}
+#scanVista:not([src]){visibility:hidden}
+.scan-progreso{margin-bottom:12px;font-size:13.5px;color:var(--text2);font-weight:600}
+.scan-barra{height:8px;background:var(--bg3);border-radius:999px;overflow:hidden;margin-bottom:8px}
+#scanBarra{height:100%;width:0;background:linear-gradient(90deg,#4DB0F3,#2D98DA);border-radius:999px;transition:width .3s}
+.scan-resultado{list-style:none;margin:0;padding:0;font-size:14px}
+.scan-resultado li{padding:7px 0;border-bottom:1px solid #EEF2F7}
+.scan-resultado .ico{display:inline-block;width:22px;font-weight:800}
+.scan-resultado li.ok .ico{color:var(--success)}
+.scan-resultado li.falta{color:var(--text2)}
+.scan-resultado li.falta .ico{color:var(--warning)}
+.scan-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #EEF2F7}
+#scanTextoBox{margin-top:12px;font-size:12.5px;color:var(--text2)}
+#scanTextoBox summary,.visor-texto summary{cursor:pointer;font-weight:700}
+#scanTextoBox pre{white-space:pre-wrap;background:var(--bg3);padding:12px;border-radius:12px;max-height:220px;overflow:auto}
+.autollenado{border-color:var(--accent2) !important;box-shadow:0 0 0 4px rgba(75,108,240,.15) !important;background-color:#F7F9FF !important}
+.aviso-version{background:#FFF7E0;border-bottom:1px solid #F3D27C;color:#5E4500;padding:12px 28px;font-size:13.5px;line-height:1.5}
+.aviso-version strong{color:#9A6400}
+
+/* ── Comprobantes ── */
+.adj-lista{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.adj-vacio{color:var(--text2);font-size:13px}
+.adj-chip{display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:999px;padding:5px 8px 5px 12px;font-size:13px;max-width:100%}
+.adj-chip .adj-nombre{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.adj-chip small{color:var(--text2)}
+.adj-chip .link-x{width:24px;height:24px}
+.btn-adj{background:#fff;border:1px solid #D9E1EB;color:var(--text);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:13px;font-weight:700;font-family:inherit;white-space:nowrap;transition:border-color .15s,background .15s}
+.btn-adj.vacio{color:var(--text2)}
+.btn-adj:hover{border-color:var(--accent);background:#F3F9FE}
+.visor{position:fixed;inset:0;background:rgba(15,30,50,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:60;display:flex;align-items:center;justify-content:center;padding:24px}
+.visor-caja{background:#fff;border-radius:22px;width:min(1240px,100%);height:min(880px,100%);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px rgba(10,30,60,.30)}
+.visor-cab{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--border)}
+.visor-cab strong{flex:1;font-size:16px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.visor-cuerpo{flex:1;display:grid;grid-template-columns:1fr 360px;min-height:0}
+.visor-prev{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--border)}
+.visor-tiras{display:flex;gap:8px;padding:12px 16px;overflow-x:auto;border-bottom:1px solid var(--border);flex-shrink:0}
+.visor-tira{background:#fff;border:1px solid #D9E1EB;color:var(--text2);border-radius:999px;padding:6px 14px;font-size:12.5px;cursor:pointer;white-space:nowrap;font-weight:700;margin:0;font-family:inherit}
+.visor-tira.activa{border-color:var(--accent);color:var(--accent);background:#E6F2FB}
+.visor-tira.agregar{color:var(--accent2);border-style:dashed}
+.visor-doc{flex:1;overflow:auto;padding:18px;background:#EEF2F7;text-align:center}
+.visor-img{max-width:100%;background:#fff;border-radius:6px;box-shadow:0 6px 24px rgba(20,45,80,.15)}
+.visor-pag{width:100%;max-width:100%;height:auto;background:#fff;margin:0 auto 14px;display:block;border-radius:6px;box-shadow:0 6px 24px rgba(20,45,80,.15)}
+.visor-vacio{color:var(--text2);padding:60px 20px;text-align:center}
+.visor-cargando{color:var(--text2);padding:20px}
+.visor-datos{overflow-y:auto;padding:18px 20px}
+.visor-datos h3{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);margin:22px 0 8px}
+.visor-datos h3:first-child{margin-top:0}
+.visor-datos .fila-botones{justify-content:flex-start}
+.visor-datos .btn{padding:8px 15px;font-size:13px}
+.dato{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:7px 0;border-bottom:1px solid #EEF2F7;font-size:13.5px}
+.dato-et{color:var(--text2);font-weight:600}
+.dato-val{word-break:break-word;font-weight:600}
+.muted-in{color:var(--text2);font-weight:500}
+.coincide{color:var(--success);font-weight:800}
+.no-coincide{color:#B7791F;font-weight:800;font-size:12.5px}
+.visor-texto{margin-top:12px;font-size:12.5px;color:var(--text2)}
+.visor-texto pre{white-space:pre-wrap;background:var(--bg3);padding:12px;border-radius:12px;max-height:200px;overflow:auto}
+
+/* ── Botón flotante de navegación (celular) ── */
+.fab-nav{white-space:nowrap;display:none;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:44;align-items:center;gap:10px;
+  background:linear-gradient(135deg,#4DB0F3,#2D98DA);color:#fff;border:none;border-radius:999px;padding:12px 22px;font:inherit;font-weight:800;font-size:15px;
+  box-shadow:0 10px 26px rgba(45,152,218,.45);cursor:pointer}
+.fab-nav svg{width:20px;height:20px}
+.fab-nav .flecha{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.25)}
+
+/* ── Pantallas chicas ── */
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.two-cols{grid-template-columns:1fr}}
+@media (max-width:900px){
+  .sidebar{transform:translateX(-105%)}
+  body.menu-abierto .sidebar{transform:none}
+  body.menu-abierto .velo{display:block;position:fixed;inset:0;background:rgba(15,30,50,.4);z-index:44}
+  .pagina{margin-left:0}
+  .btn-menu{display:grid}
+  .topbar{padding:0 14px}
+  .fecha-hoy{display:none}
+  main{padding:22px 14px 120px}
+  .fab-nav{display:flex}
+  body.menu-abierto .fab-nav{display:none}
+  .status{left:12px;right:12px;bottom:78px}
+  h2{font-size:22px}
+  .card{padding:18px;border-radius:18px}
+  td,th{padding:10px 10px}
+  .card:has(> table){overflow-x:auto}
+}
+@media (max-width:800px){.visor{padding:0}.visor-caja{height:100%;border-radius:0}.visor-cuerpo{grid-template-columns:1fr;grid-template-rows:55% 45%}.visor-prev{border-right:none;border-bottom:1px solid var(--border)}}
+@media (max-width:600px){.miga-pre{display:none}.topbar .migas{font-size:16px}.fab-nav{max-width:calc(100% - 32px)}}
+@media (max-width:700px){.scan-cab{flex-direction:column;align-items:stretch}.scan-cuerpo{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.kpis{gap:10px}.kpi{padding:14px;gap:10px}.kpi .ico{width:38px;height:38px}.kpi .num{font-size:22px}.toolbar input,.toolbar select{min-width:0;flex:1 1 180px}}
+</style>
+</head>
+<body>
+
+<aside class="sidebar" id="sidebar">
+  <div class="marca">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/><path d="M7.5 5.5l9 5"/></svg></div>
+    <div><b>Empresa Demo</b><small>Gestor de Insumos</small></div>
+  </div>
+  <nav id="nav"></nav>
+  <div class="side-pie">Versión <span id="verPie"></span> · Red interna</div>
+</aside>
+<div class="velo" id="velo"></div>
+
+<div class="pagina">
+<header class="topbar">
+  <button class="btn-menu" id="btnMenu" aria-label="Abrir menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="migas"><span class="miga-pre">Empresa Demo › </span><b id="migaSeccion">Inicio</b></div>
+  <div style="flex:1"></div>
+  <span class="fecha-hoy" id="fechaHoy"></span>
+  <div class="estado-conn"><span class="dot" id="dotConn"></span><span id="txtConn">conectando…</span></div>
+</header>
+
+<div id="avisoVersion" class="aviso-version hidden"></div>
+
+<main>
+  <!-- ═══════════ TAB: GENERAR ═══════════ -->
+  <section class="tab" id="tab-generar">
+    <h2>Generar documento</h2>
+    <div class="muted">Elegí una plantilla, completá los campos y descargá el archivo.</div>
+    <div class="card">
+      <div class="field">
+        <label>Plantilla</label>
+        <select id="selPlantilla"></select>
+      </div>
+      <div id="camposPlantilla" class="grid2"></div>
+      <div id="itemsPlantilla"></div>
+      <div id="avisoTicketGenerado" class="hidden"></div>
+      <div class="fila-botones">
+        <label class="chk-ticket" title="Abre un ticket en Envío de Insumos con el número impreso en el documento">
+          <input type="checkbox" id="chkCrearTicket" checked> 🎫 Crear ticket de envío
+        </label>
+        <button class="btn secundario" id="btnLimpiarGenerar">Limpiar</button>
+        <button class="btn" id="btnGenerar">⬇ Generar documento</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ TAB: SUCURSALES ═══════════ -->
+  <section class="tab" id="tab-sucursales">
+    <h2>Sucursales</h2>
+    <div class="muted">Sucursales precargadas, con su encargado y contacto. Se usan en el resto del sistema.</div>
+    <div class="toolbar">
+      <input id="buscarSucursal" placeholder="Buscar sucursal, encargado, empresa…">
+      <select id="filtroEmpresaSucursal"><option value="">Todas las empresas</option></select>
+      <button class="btn violeta" id="btnNuevaSucursal">＋ Nueva sucursal</button>
+    </div>
+    <div class="card" id="formSucursal" style="display:none">
+      <input type="hidden" id="sucursalId">
+      <div class="grid2">
+        <div class="field"><label>Nombre</label><input id="sucursalNombre"></div>
+        <div class="field"><label>Empresa</label><input id="sucursalEmpresa" placeholder="EMPRESA DEMO"></div>
+        <div class="field"><label>Encargado</label><input id="sucursalEncargado"></div>
+        <div class="field"><label>Contacto</label><input id="sucursalContacto"></div>
+        <div class="field"><label>Activa</label>
+          <select id="sucursalActiva"><option value="true">Sí</option><option value="false">No</option></select>
+        </div>
+      </div>
+      <div class="fila-botones">
+        <button class="btn secundario" id="btnCancelarSucursal">Cancelar</button>
+        <button class="btn" id="btnGuardarSucursal">💾 Guardar</button>
+      </div>
+    </div>
+    <div class="card"><table id="tablaSucursales"><thead><tr>
+      <th>Sucursal</th><th>Empresa</th><th>Encargado</th><th>Contacto</th><th></th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <!-- ═══════════ TAB: INSUMOS ═══════════ -->
+  <section class="tab" id="tab-insumos">
+    <h2>Insumos</h2>
+    <div class="muted">Tóners y otros consumibles. El stock <b>se descuenta solo</b> cuando se crea un ticket de envío con ese insumo, y se devuelve si eliminás el ticket. Cuando llega mercadería, cargala con <b>＋ Ingreso</b>.</div>
+
+    <div class="card" id="cardStockBajo" style="display:none">
+      <strong style="color:var(--warning)">⚠ Stock bajo o agotado</strong>
+      <div id="listaStockBajo" style="margin-top:10px"></div>
+    </div>
+
+    <div class="toolbar">
+      <input id="buscarInsumo" placeholder="Buscar insumo…">
+      <button class="btn violeta" id="btnNuevoInsumo">＋ Nuevo insumo</button>
+    </div>
+    <div class="card" id="formInsumo" style="display:none">
+      <input type="hidden" id="insumoId">
+      <div class="grid2">
+        <div class="field"><label>Nombre</label><input id="insumoNombre" placeholder="Toner Brother"></div>
+        <div class="field"><label>Modelo / código</label><input id="insumoModelo" placeholder="TN1000"></div>
+        <div class="field"><label>Tipo</label>
+          <select id="insumoTipo"><option value="toner">Tóner</option><option value="tambor">Tambor / Drum</option><option value="otro">Otro</option></select>
+        </div>
+        <div class="field"><label>Stock actual</label><input id="insumoStock" type="number"></div>
+        <div class="field"><label>Avisar cuando queden (stock mínimo)</label><input id="insumoMinimo" type="number" min="0" value="1"></div>
+      </div>
+      <div class="muted" style="margin:0">Tip: escribí el modelo tal cual aparece en los documentos ("TN1000", "MP 301"): así el sistema reconoce el insumo y descuenta el stock.</div>
+      <div class="fila-botones">
+        <button class="btn secundario" id="btnCancelarInsumo">Cancelar</button>
+        <button class="btn" id="btnGuardarInsumo">💾 Guardar</button>
+      </div>
+    </div>
+    <div class="card" id="formMovimiento" style="display:none">
+      <input type="hidden" id="movInsumoId">
+      <strong id="movTitulo"></strong>
+      <div class="grid2" style="margin-top:12px">
+        <div class="field"><label>Movimiento</label>
+          <select id="movTipo"><option value="ingreso">＋ Ingreso (sumar al stock)</option><option value="ajuste">Ajuste (el stock contado es…)</option></select>
+        </div>
+        <div class="field"><label id="movCantLabel">Cantidad que ingresa</label><input id="movCantidad" type="number" min="0" value="1"></div>
+      </div>
+      <div class="field"><label>Nota (opcional)</label><input id="movNota" placeholder="Ej: compra factura 001-001-1234, conteo de fin de mes…"></div>
+      <div class="fila-botones">
+        <button class="btn secundario" id="btnCancelarMov">Cancelar</button>
+        <button class="btn" id="btnGuardarMov">💾 Guardar movimiento</button>
+      </div>
+    </div>
+    <div class="card"><table id="tablaInsumos"><thead><tr>
+      <th>Nombre</th><th>Modelo</th><th>Tipo</th><th>Stock</th><th>Mínimo</th><th></th>
+    </tr></thead><tbody></tbody></table></div>
+
+    <div class="toolbar" style="margin-top:20px">
+      <strong id="movCab">Últimos movimientos de stock</strong>
+      <button class="btn secundario hidden" id="btnVerTodosMov">Ver todos</button>
+    </div>
+    <div class="card"><table id="tablaMovimientos"><thead><tr>
+      <th>Fecha</th><th>Insumo</th><th>Movimiento</th><th>Cant.</th><th>Stock</th><th>Ticket</th><th>Nota</th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <!-- ═══════════ TAB: ENVÍO DE INSUMOS ═══════════ -->
+  <section class="tab" id="tab-envios">
+    <h2>Envío de insumos</h2>
+    <div class="muted">Cada documento que generás abre un <b>ticket</b> (ENV-0001, ENV-0002…) con el número impreso en el papel. Cuando vuelve el acuse firmado, escanealo: se asocia solo a su ticket y lo cierra. A los 30 días de un envío, el sistema avisa para que verifiques si hace falta reponer de nuevo.</div>
+    <div class="kpis" id="kpisEnvios"></div>
+    <input id="inputCierre" type="file" multiple accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" class="hidden">
+
+    <div class="card" id="cardVerificar" style="display:none">
+      <strong style="color:var(--warning)">⚠ Sucursales a verificar (30 días o más sin envío)</strong>
+      <div id="listaVerificar" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <div class="scan-cab">
+        <div>
+          <strong>📷 Cargar desde un acuse escaneado</strong>
+          <div class="muted" style="margin:4px 0 0">Subí la foto o el escaneo (JPG, PNG o PDF) del <em>Acuse de Envío</em> o de la <em>Constancia de Recepción de Bienes de Uso</em>. Si tiene número de ticket, se asocia solo y lo cierra; si no, se completan solos la cantidad, el insumo, la sucursal, la fecha y el responsable. Revisá los datos antes de registrar. El archivo queda guardado como comprobante del envío.</div>
+        </div>
+        <label class="btn violeta scan-btn" for="scanArchivo">📷 Escanear acuse</label>
+        <input id="scanArchivo" type="file" accept="image/*,application/pdf" class="hidden">
+      </div>
+      <div id="scanPanel" class="hidden">
+        <div class="scan-cuerpo">
+          <img id="scanVista" alt="Vista previa del acuse">
+          <div class="scan-info">
+            <div id="scanTicket"></div>
+            <div id="scanProgreso" class="scan-progreso"><div class="scan-barra"><div id="scanBarra"></div></div><span id="scanEstado">Preparando…</span></div>
+            <ul id="scanResultado" class="scan-resultado"></ul>
+            <div id="scanItems"></div>
+            <details id="scanTextoBox" class="hidden"><summary>Ver el texto que se leyó</summary><pre id="scanTexto"></pre></details>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="grid2">
+        <div class="field"><label>Sucursal</label><select id="envioSucursal"></select></div>
+        <div class="field"><label>Insumo</label>
+          <select id="envioInsumo"><option value="">— libre (escribir abajo) —</option></select>
+        </div>
+        <div class="field"><label>Descripción del envío</label><input id="envioDescripcion" placeholder="Ej: (2) Toner Brother TN1000"></div>
+        <div class="field"><label>Cantidad</label><input id="envioCantidad" type="number" min="1" value="1"></div>
+        <div class="field"><label>Fecha de envío</label><input id="envioFecha" type="date"></div>
+        <div class="field"><label>Responsable del envío</label><input id="envioResponsable"></div>
+      </div>
+      <div class="field"><label>Observaciones</label><textarea id="envioObs" rows="2"></textarea></div>
+      <div class="field"><label>Comprobantes</label>
+        <div id="adjPendientes" class="adj-lista"></div>
+        <label class="btn secundario adj-btn" for="adjArchivos">📎 Adjuntar archivos</label>
+        <input id="adjArchivos" type="file" multiple accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" class="hidden">
+      </div>
+      <div class="fila-botones">
+        <button class="btn" id="btnRegistrarEnvio">📦 Registrar envío</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <input id="buscarEnvio" placeholder="Buscar por ticket, sucursal o insumo…">
+      <select id="filtroEstadoEnvio">
+        <option value="">Todos los estados</option>
+        <option value="abierto">Abiertos</option>
+        <option value="cerrado">Cerrados</option>
+      </select>
+      <label style="display:flex;align-items:center;gap:6px;font-weight:normal;text-transform:none;font-size:13px;color:var(--text2)">
+        <input type="checkbox" id="soloVerificar" style="width:auto"> Mostrar solo los que hay que verificar
+      </label>
+    </div>
+    <div class="card"><table id="tablaEnvios"><thead><tr>
+      <th>Ticket</th><th>Fecha</th><th>Sucursal</th><th>Descripción</th><th>Cant.</th><th>Responsable</th><th>Días</th><th>Estado</th><th>Comprob.</th><th></th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <!-- ═══════════ TAB: ADMIN PLANTILLAS ═══════════ -->
+  <section class="tab" id="tab-admin">
+    <h2>Administrar plantillas</h2>
+    <div class="muted">Cargá los archivos .docx / .xlsx originales y definí qué textos se reemplazan.</div>
+    <div class="two-cols">
+      <div>
+        <div class="toolbar"><button class="btn violeta" id="btnNuevaPlantilla">＋ Nueva plantilla</button></div>
+        <div class="card" style="padding:0"><table id="listaPlantillas"><tbody></tbody></table></div>
+      </div>
+      <div class="card" id="editorPlantilla">
+        <div class="empty">← Elegí una plantilla o creá una nueva</div>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+
+<button class="fab-nav" id="fabNav" aria-label="Abrir menú"><span id="fabIco"></span><span id="fabTxt">Inicio</span><span class="flecha"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span></button>
+
+<div id="visor" class="visor hidden" role="dialog" aria-modal="true">
+  <div class="visor-caja">
+    <div class="visor-cab">
+      <strong id="visorTitulo">Comprobantes</strong>
+      <button class="btn secundario" id="visorCerrar">✕ Cerrar</button>
+    </div>
+    <div class="visor-cuerpo">
+      <div class="visor-prev">
+        <div class="visor-tiras" id="visorTiras"></div>
+        <div class="visor-doc" id="visorDoc"></div>
+      </div>
+      <aside class="visor-datos" id="visorDatos"></aside>
+    </div>
+  </div>
+  <input id="visorAgregar" type="file" multiple accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" class="hidden">
+</div>
+
+<div class="status" id="statusBar">Listo.</div>
+
+<script>
+const API = "";
+let ESTADO = { plantillas:{}, sucursales:[], insumos:[], envios:[] };
+
+// ── utilidades ────────────────────────────────────────────────────────────
+let STATUS_TIMER = null;
+function status(msg, color){
+  const el = document.getElementById("statusBar");
+  el.textContent = msg;
+  el.style.color = color || "";
+  el.style.borderLeftColor = color || "";
+  el.classList.add("visible");
+  clearTimeout(STATUS_TIMER);
+  // Los mensajes se ocultan solos; los errores quedan un poco más
+  const ms = /danger/.test(color || "") ? 9000 : /⏳|Leyendo|Subiendo|Detectando/.test(msg) ? 60000 : 5000;
+  STATUS_TIMER = setTimeout(() => el.classList.remove("visible"), ms);
+}
+async function api(metodo, ruta, cuerpo){
+  const opts = { method: metodo, headers: {} };
+  if (cuerpo !== undefined){ opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(cuerpo); }
+  const res = await fetch(API + ruta, opts);
+  let datos = null;
+  try { datos = await res.json(); } catch(e){}
+  if (!res.ok) throw new Error((datos && datos.error) || ("Error " + res.status));
+  return datos;
+}
+function el(tag, props={}, ...hijos){
+  const e = document.createElement(tag);
+  Object.entries(props).forEach(([k,v])=>{
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  });
+  hijos.forEach(h => e.append(h && h.nodeType ? h : document.createTextNode(h ?? "")));
+  return e;
+}
+
+// ── navegación de pestañas ───────────────────────────────────────────────
+const ICONOS = {
+  generar: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6M9 15h6"/>',
+  sucursales: '<path d="M3 9l1.6-5h14.8L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9.5 20v-6h5v6"/>',
+  insumos: '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>',
+  envios: '<path d="M1 4h14v12H1z"/><path d="M15 8h4.5L23 11.5V16h-8z"/><circle cx="5.5" cy="18" r="2.2"/><circle cx="18.5" cy="18" r="2.2"/>',
+  admin: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+  ticket: '<path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/><path d="M14 5v14" stroke-dasharray="2 2.5"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 10"/>',
+  alerta: '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+};
+function icono(nombre, tam){
+  const sp = document.createElement("span");
+  sp.style.display = "inline-grid";
+  sp.innerHTML = `<svg viewBox="0 0 24 24" width="${tam || 20}" height="${tam || 20}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONOS[nombre] || ""}</svg>`;
+  return sp;
+}
+const TABS = [
+  ["generar", "Generar documento"],
+  ["sucursales", "Sucursales"],
+  ["insumos", "Insumos"],
+  ["envios", "Envío de insumos"],
+  ["admin", "Administrar plantillas"],
+];
+const nav = document.getElementById("nav");
+TABS.forEach(([id, label]) => {
+  const b = el("button", {onclick: () => cambiarTab(id)}, icono(id), el("span", {}, label));
+  b.dataset.tab = id;
+  nav.append(b);
+});
+function abrirMenu(abrir){ document.body.classList.toggle("menu-abierto", abrir); }
+document.getElementById("btnMenu").addEventListener("click", () => abrirMenu(true));
+document.getElementById("fabNav").addEventListener("click", () => abrirMenu(true));
+document.getElementById("velo").addEventListener("click", () => abrirMenu(false));
+try {
+  const f = new Date().toLocaleDateString("es-PY", {weekday: "long", day: "numeric", month: "long"});
+  document.getElementById("fechaHoy").textContent = f.charAt(0).toUpperCase() + f.slice(1);
+} catch(e){}
+function cambiarTab(id){
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("activo", t.id === "tab-" + id));
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("activo", b.dataset.tab === id));
+  const t = TABS.find(x => x[0] === id);
+  if (t){
+    document.getElementById("migaSeccion").textContent = t[1];
+    document.getElementById("fabTxt").textContent = t[1];
+    const fi = document.getElementById("fabIco"); fi.innerHTML = ""; fi.append(icono(id));
+  }
+  abrirMenu(false);
+  window.scrollTo({top: 0});
+  if (id === "sucursales") renderSucursales();
+  if (id === "insumos") renderInsumos();
+  if (id === "envios") renderEnvios();
+  if (id === "admin") renderListaPlantillas();
+}
+
+// ── chequeo de conexión ──────────────────────────────────────────────────
+const VERSION_PANEL = "4.7";
+async function chequearConexion(){
+  try {
+    const salud = await api("GET", "/api/salud");
+    const aviso = document.getElementById("avisoVersion");
+    if (salud && salud.version !== VERSION_PANEL){
+      aviso.innerHTML = "";
+      aviso.append(el("strong", {}, `⚠ El servidor que está abierto es la versión ${salud.version || "anterior"} y el panel es la ${VERSION_PANEL}.`),
+        " Escanear documentos y los comprobantes no van a funcionar hasta que lo reinicies: cerrá la ventana negra del servidor ",
+        "(o finalizá python.exe en el Administrador de tareas) y abrí de nuevo ", el("b", {}, "iniciar_servidor.bat"), ". Después recargá esta página con Ctrl + F5.");
+      aviso.classList.remove("hidden");
+    } else aviso.classList.add("hidden");
+    document.getElementById("dotConn").classList.remove("off");
+    document.getElementById("txtConn").textContent = "conectado";
+  } catch(e){
+    document.getElementById("dotConn").classList.add("off");
+    document.getElementById("txtConn").textContent = "sin conexión";
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+//  GENERAR DOCUMENTO
+// ══════════════════════════════════════════════════════════════════════════
+async function cargarPlantillasSelect(){
+  ESTADO.plantillas = await api("GET", "/api/plantillas");
+  const sel = document.getElementById("selPlantilla");
+  sel.innerHTML = "";
+  Object.keys(ESTADO.plantillas).forEach(n => sel.append(el("option", {value:n}, n)));
+  if (Object.keys(ESTADO.plantillas).length) renderCamposGenerar();
+}
+document.getElementById("selPlantilla").addEventListener("change", renderCamposGenerar);
+
+function renderCamposGenerar(){
+  const nombre = document.getElementById("selPlantilla").value;
+  const tpl = ESTADO.plantillas[nombre];
+  const cont = document.getElementById("camposPlantilla");
+  cont.innerHTML = "";
+  if (!tpl) return;
+  const ultimo = tpl.ultimo_uso || {};
+  (tpl.campos || []).forEach(c => {
+    const campo = el("div", {class:"field"});
+    campo.append(el("label", {}, c.label));
+    let input;
+    if (c.tipo === "fecha"){
+      input = el("input", {type:"date", id:"campo_"+c.id});
+      input.value = new Date().toISOString().slice(0,10);
+    } else if (c.tipo === "sucursal"){
+      input = el("select", {id:"campo_"+c.id});
+      input.append(el("option", {value:""}, "— elegir sucursal —"));
+      ESTADO.sucursales.forEach(s => input.append(el("option", {value:s.nombre}, s.nombre)));
+      input.addEventListener("change", () => autocompletarPorSucursal(input.value));
+      if (ultimo[c.id]) input.value = ultimo[c.id];
+    } else {
+      input = el("input", {id:"campo_"+c.id, value: ultimo[c.id] || ""});
+    }
+    campo.append(input);
+    cont.append(campo);
+  });
+
+  const itemsCont = document.getElementById("itemsPlantilla");
+  itemsCont.innerHTML = "";
+  if (tpl.xlsx_columnas && tpl.xlsx_columnas.length){
+    const cols = tpl.xlsx_columnas.filter(c => c.tipo !== "numero_auto");
+    const hdr = el("div", {class:"toolbar"},
+      el("strong", {}, "Ítems a registrar"),
+      el("button", {class:"btn secundario", onclick:() => agregarItemRow(cols)}, "＋ Agregar ítem"));
+    itemsCont.append(hdr);
+    itemsCont.append(el("div", {id:"filasItems"}));
+    agregarItemRow(cols);
+  }
+}
+
+function autocompletarPorSucursal(nombreSucursal){
+  const s = ESTADO.sucursales.find(x => x.nombre === nombreSucursal);
+  if (!s) return;
+  const destinatario = document.getElementById("campo_destinatario");
+  if (destinatario && !destinatario.value) destinatario.value = s.encargado || "";
+}
+
+function agregarItemRow(cols){
+  const cont = document.getElementById("filasItems");
+  const card = el("div", {class:"item-card"});
+  const camposDiv = el("div", {class:"campos"});
+  cols.forEach(c => {
+    const f = el("div", {});
+    f.append(el("label", {}, c.label));
+    f.append(el("input", {"data-col": c.label}));
+    camposDiv.append(f);
+  });
+  const btnDel = el("button", {class:"btn peligro", style:"margin-top:6px", onclick:()=>card.remove()}, "✕ Quitar ítem");
+  card.append(camposDiv, btnDel);
+  cont.append(card);
+}
+
+document.getElementById("btnLimpiarGenerar").addEventListener("click", renderCamposGenerar);
+
+document.getElementById("btnGenerar").addEventListener("click", async () => {
+  const nombre = document.getElementById("selPlantilla").value;
+  const tpl = ESTADO.plantillas[nombre];
+  if (!tpl) return;
+  const valores = {};
+  let faltante = false;
+  (tpl.campos || []).forEach(c => {
+    const input = document.getElementById("campo_" + c.id);
+    const v = input ? input.value.trim() : "";
+    if (!v){ if (input) input.style.borderColor = "var(--danger)"; faltante = true; }
+    else { if (input) input.style.borderColor = ""; valores[c.id] = v; }
+  });
+  if (faltante){ status("⚠ Completá los campos marcados en rojo.", "var(--danger)"); return; }
+
+  const items = [];
+  document.querySelectorAll("#filasItems .item-card").forEach(card => {
+    const item = {};
+    card.querySelectorAll("input").forEach(inp => item[inp.dataset.col] = inp.value.trim());
+    items.push(item);
+  });
+
+  status("⏳ Generando documento…", "var(--warning)");
+  try {
+    const crear_ticket = document.getElementById("chkCrearTicket").checked;
+    try { localStorage.setItem("crearTicket", crear_ticket ? "1" : "0"); } catch(e){}
+    if (crear_ticket){
+      const ver = await api("POST", "/api/stock/verificar", { plantilla: nombre, valores, items });
+      if (!confirmarStock(ver.lineas)){ document.getElementById("avisoTicketGenerado").className = "hidden"; status("Generación cancelada."); return; }
+    }
+    const resp = await api("POST", "/api/generar", { plantilla: nombre, valores, items, crear_ticket });
+    const bytes = atob(resp.datos);
+    const arr = new Uint8Array(bytes.length);
+    for (let i=0;i<bytes.length;i++) arr[i] = bytes.charCodeAt(i);
+    const blob = new Blob([arr]);
+    const url = URL.createObjectURL(blob);
+    const a = el("a", {href:url, download:resp.nombre_archivo});
+    document.body.append(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    const aviso = document.getElementById("avisoTicketGenerado");
+    aviso.innerHTML = "";
+    if (resp.ticket){
+      const t = resp.ticket;
+      aviso.className = "aviso-ticket";
+      aviso.append(el("span", {}, "🎫 Se abrió el ticket ", el("span", {class:"ticket-cod"}, t.ticket),
+          ` — ${nombreSucursal(t.sucursal_id, t.sucursal_texto)} · ${t.descripcion}. Se cierra cuando cargues el acuse firmado.`,
+          (t.stock_descontado || []).length ? el("div", {class:"muted-in", style:"margin-top:4px"}, "📦 Stock descontado: " + textoStockDescontado(t.stock_descontado)) : "",
+          (t.items || []).some(x => !x.insumo_id) ? el("div", {class:"muted-in", style:"margin-top:4px"},
+            "Sin descontar (no están en Insumos): " + t.items.filter(x => !x.insumo_id).map(x => x.descripcion).join(", ")) : ""),
+        el("button", {class:"btn secundario", onclick: async () => { cambiarTab("envios"); await renderEnvios(); abrirVisor(t.id); }}, "Ver ticket"));
+      status(`✅ ${resp.nombre_archivo} — ticket ${t.ticket} abierto en Envío de Insumos.`, "var(--success)");
+    } else {
+      aviso.className = "hidden";
+      status("✅ " + resp.nombre_archivo, "var(--success)");
+    }
+  } catch(e){
+    status("❌ " + e.message, "var(--danger)");
+  }
+});
+
+// ══════════════════════════════════════════════════════════════════════════
+//  SUCURSALES
+// ══════════════════════════════════════════════════════════════════════════
+async function renderSucursales(){
+  ESTADO.sucursales = await api("GET", "/api/sucursales");
+  const filtroEmpresa = document.getElementById("filtroEmpresaSucursal");
+  const empresasActuales = [...new Set(ESTADO.sucursales.map(s=>s.empresa).filter(Boolean))];
+  filtroEmpresa.innerHTML = "<option value=''>Todas las empresas</option>";
+  empresasActuales.forEach(e => filtroEmpresa.append(el("option", {value:e}, e)));
+
+  pintarTablaSucursales();
+}
+function pintarTablaSucursales(){
+  const texto = document.getElementById("buscarSucursal").value.toLowerCase();
+  const empresaF = document.getElementById("filtroEmpresaSucursal").value;
+  const tbody = document.querySelector("#tablaSucursales tbody");
+  tbody.innerHTML = "";
+  const filtradas = ESTADO.sucursales.filter(s => {
+    if (empresaF && s.empresa !== empresaF) return false;
+    const hay = `${s.nombre} ${s.encargado} ${s.empresa}`.toLowerCase();
+    return hay.includes(texto);
+  });
+  if (!filtradas.length){ tbody.append(el("tr",{}, el("td",{colspan:"5", class:"empty"}, "Sin resultados"))); return; }
+  filtradas.forEach(s => {
+    const tr = el("tr", {},
+      el("td", {}, s.nombre),
+      el("td", {}, s.empresa || ""),
+      el("td", {}, s.encargado || ""),
+      el("td", {}, s.contacto || ""),
+      el("td", {},
+        el("button", {class:"btn secundario", onclick:()=>editarSucursal(s.id)}, "Editar"),
+        " ",
+        el("span", {class:"link-x", onclick:()=>eliminarSucursal(s.id)}, "✕"))
+    );
+    tbody.append(tr);
+  });
+}
+document.getElementById("buscarSucursal").addEventListener("input", pintarTablaSucursales);
+document.getElementById("filtroEmpresaSucursal").addEventListener("change", pintarTablaSucursales);
+
+function mostrarFormSucursal(s){
+  document.getElementById("formSucursal").style.display = "block";
+  document.getElementById("sucursalId").value = s?.id || "";
+  document.getElementById("sucursalNombre").value = s?.nombre || "";
+  document.getElementById("sucursalEmpresa").value = s?.empresa || "";
+  document.getElementById("sucursalEncargado").value = s?.encargado || "";
+  document.getElementById("sucursalContacto").value = s?.contacto || "";
+  document.getElementById("sucursalActiva").value = String(s?.activa !== false);
+}
+document.getElementById("btnNuevaSucursal").addEventListener("click", () => mostrarFormSucursal(null));
+document.getElementById("btnCancelarSucursal").addEventListener("click", () => document.getElementById("formSucursal").style.display = "none");
+function editarSucursal(id){ mostrarFormSucursal(ESTADO.sucursales.find(s=>s.id===id)); }
+async function eliminarSucursal(id){
+  if (!confirm("¿Eliminar esta sucursal?")) return;
+  await api("DELETE", "/api/sucursales/" + id);
+  renderSucursales();
+  status("🗑 Sucursal eliminada.");
+}
+document.getElementById("btnGuardarSucursal").addEventListener("click", async () => {
+  const id = document.getElementById("sucursalId").value;
+  const body = {
+    nombre: document.getElementById("sucursalNombre").value.trim(),
+    empresa: document.getElementById("sucursalEmpresa").value.trim(),
+    encargado: document.getElementById("sucursalEncargado").value.trim(),
+    contacto: document.getElementById("sucursalContacto").value.trim(),
+    activa: document.getElementById("sucursalActiva").value === "true",
+  };
+  if (!body.nombre){ status("⚠ Falta el nombre.", "var(--danger)"); return; }
+  if (id) await api("PUT", "/api/sucursales/" + id, body);
+  else await api("POST", "/api/sucursales", body);
+  document.getElementById("formSucursal").style.display = "none";
+  renderSucursales();
+  status("✅ Sucursal guardada.", "var(--success)");
+});
+
+// ══════════════════════════════════════════════════════════════════════════
+//  INSUMOS
+// ══════════════════════════════════════════════════════════════════════════
+async function renderInsumos(){
+  ESTADO.insumos = await api("GET", "/api/insumos");
+  pintarTablaInsumos();
+  pintarStockBajo();
+  pintarMovimientos();
+}
+function nombreInsumo(i){ return i.nombre + (i.modelo ? " — " + i.modelo : ""); }
+function minimoDe(i){ const m = Number(i.stock_minimo); return isNaN(m) ? 1 : m; }
+function claseStock(i){
+  const st = Number(i.stock ?? 0);
+  return st <= 0 ? "cero" : st <= minimoDe(i) ? "bajo" : "";
+}
+function chipStock(i){ return el("span", {class: "stock " + claseStock(i)}, String(i.stock ?? 0)); }
+function pintarStockBajo(){
+  const bajos = ESTADO.insumos.filter(i => claseStock(i)).sort((a, b) => (a.stock ?? 0) - (b.stock ?? 0));
+  const card = document.getElementById("cardStockBajo");
+  const lista = document.getElementById("listaStockBajo");
+  lista.innerHTML = "";
+  card.style.display = bajos.length ? "block" : "none";
+  bajos.forEach(i => lista.append(el("div", {style:"padding:6px 0;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:center"},
+    chipStock(i), el("span", {}, nombreInsumo(i)),
+    el("small", {class:"muted-in"}, Number(i.stock ?? 0) <= 0 ? "agotado" : `(mínimo ${minimoDe(i)})`),
+    el("button", {class:"btn secundario", style:"margin-left:auto", onclick: () => abrirMovimiento(i.id)}, "＋ Ingreso"))));
+}
+function pintarTablaInsumos(){
+  const texto = document.getElementById("buscarInsumo").value.toLowerCase();
+  const tbody = document.querySelector("#tablaInsumos tbody");
+  tbody.innerHTML = "";
+  const filtrados = ESTADO.insumos.filter(i => `${i.nombre} ${i.modelo}`.toLowerCase().includes(texto));
+  if (!filtrados.length){ tbody.append(el("tr",{}, el("td",{colspan:"6", class:"empty"}, "Todavía no cargaste insumos"))); return; }
+  filtrados.forEach(i => {
+    tbody.append(el("tr", {},
+      el("td", {}, i.nombre),
+      el("td", {}, i.modelo || ""),
+      el("td", {}, i.tipo || ""),
+      el("td", {}, chipStock(i)),
+      el("td", {}, String(minimoDe(i))),
+      el("td", {}, el("div", {class:"acciones"},
+        el("button", {class:"btn", onclick:()=>abrirMovimiento(i.id)}, "＋ Ingreso"),
+        el("button", {class:"btn secundario", onclick:()=>pintarMovimientos(i.id)}, "Movimientos"),
+        el("button", {class:"btn secundario", onclick:()=>editarInsumo(i.id)}, "Editar"),
+        el("span", {class:"link-x", onclick:()=>eliminarInsumo(i.id)}, "✕")))
+    ));
+  });
+}
+document.getElementById("buscarInsumo").addEventListener("input", pintarTablaInsumos);
+
+const NOMBRE_MOV = {salida: "Salida (envío)", devolucion: "Devolución (ticket eliminado)", ingreso: "Ingreso", ajuste: "Ajuste"};
+async function pintarMovimientos(insumoId){
+  const url = "/api/movimientos" + (insumoId ? "?insumo_id=" + insumoId : "");
+  let movs = [];
+  try { movs = await api("GET", url); } catch(e){ return; }
+  const ins = insumoId ? ESTADO.insumos.find(i => i.id === insumoId) : null;
+  document.getElementById("movCab").textContent = ins ? `Movimientos de ${nombreInsumo(ins)}` : "Últimos movimientos de stock";
+  document.getElementById("btnVerTodosMov").classList.toggle("hidden", !ins);
+  const tbody = document.querySelector("#tablaMovimientos tbody");
+  tbody.innerHTML = "";
+  if (!movs.length){ tbody.append(el("tr", {}, el("td", {colspan:"7", class:"empty"}, "Todavía no hay movimientos"))); return; }
+  movs.slice(0, ins ? 300 : 50).forEach(m => {
+    const f = (m.fecha || "").replace("T", " ").slice(0, 16);
+    tbody.append(el("tr", {},
+      el("td", {}, f.slice(0, 10).split("-").reverse().join("/") + " " + f.slice(11)),
+      el("td", {}, m.insumo || ""),
+      el("td", {}, NOMBRE_MOV[m.tipo] || m.tipo),
+      el("td", {}, el("span", {class: m.cantidad >= 0 ? "mov-pos" : "mov-neg"}, (m.cantidad > 0 ? "+" : "") + m.cantidad)),
+      el("td", {}, String(m.stock ?? "")),
+      el("td", {}, m.ticket ? el("span", {class:"ticket-cod", onclick: async () => {
+        cambiarTab("envios"); await renderEnvios(); if (envioPorId(m.envio_id)) abrirVisor(m.envio_id); else status(`El ticket ${m.ticket} fue eliminado.`); }}, m.ticket) : ""),
+      el("td", {}, m.nota || "")));
+  });
+  if (insumoId) document.getElementById("tablaMovimientos").scrollIntoView({behavior: "smooth", block: "start"});
+}
+document.getElementById("btnVerTodosMov").addEventListener("click", () => pintarMovimientos());
+
+function abrirMovimiento(id){
+  const i = ESTADO.insumos.find(x => x.id === id);
+  if (!i) return;
+  document.getElementById("formInsumo").style.display = "none";
+  document.getElementById("formMovimiento").style.display = "block";
+  document.getElementById("movInsumoId").value = id;
+  document.getElementById("movTitulo").textContent = `${nombreInsumo(i)} — stock actual: ${i.stock ?? 0}`;
+  document.getElementById("movTipo").value = "ingreso";
+  document.getElementById("movCantidad").value = 1;
+  document.getElementById("movNota").value = "";
+  document.getElementById("movCantLabel").textContent = "Cantidad que ingresa";
+  document.getElementById("formMovimiento").scrollIntoView({behavior: "smooth", block: "center"});
+  document.getElementById("movCantidad").focus();
+}
+document.getElementById("movTipo").addEventListener("change", (e) => {
+  const i = ESTADO.insumos.find(x => String(x.id) === document.getElementById("movInsumoId").value);
+  document.getElementById("movCantLabel").textContent = e.target.value === "ingreso" ? "Cantidad que ingresa" : "Stock contado (queda en este número)";
+  if (e.target.value === "ajuste" && i) document.getElementById("movCantidad").value = i.stock ?? 0;
+});
+document.getElementById("btnCancelarMov").addEventListener("click", () => document.getElementById("formMovimiento").style.display = "none");
+document.getElementById("btnGuardarMov").addEventListener("click", async () => {
+  const id = document.getElementById("movInsumoId").value;
+  const body = {
+    tipo: document.getElementById("movTipo").value,
+    cantidad: Number(document.getElementById("movCantidad").value),
+    nota: document.getElementById("movNota").value.trim(),
+  };
+  if (isNaN(body.cantidad) || body.cantidad < 0 || (body.tipo === "ingreso" && body.cantidad <= 0)){
+    status("⚠ Poné una cantidad válida.", "var(--danger)"); return;
+  }
+  try {
+    const r = await api("POST", `/api/insumos/${id}/movimientos`, body);
+    document.getElementById("formMovimiento").style.display = "none";
+    await renderInsumos();
+    status(`✅ ${nombreInsumo(r.insumo)}: stock ${r.insumo.stock}.`, "var(--success)");
+  } catch(e){ status("❌ " + e.message, "var(--danger)"); }
+});
+
+function mostrarFormInsumo(i){
+  document.getElementById("formMovimiento").style.display = "none";
+  document.getElementById("formInsumo").style.display = "block";
+  document.getElementById("insumoId").value = i?.id || "";
+  document.getElementById("insumoNombre").value = i?.nombre || "";
+  document.getElementById("insumoModelo").value = i?.modelo || "";
+  document.getElementById("insumoTipo").value = i?.tipo || "toner";
+  document.getElementById("insumoStock").value = i?.stock ?? 0;
+  document.getElementById("insumoMinimo").value = i ? minimoDe(i) : 1;
+}
+document.getElementById("btnNuevoInsumo").addEventListener("click", () => mostrarFormInsumo(null));
+document.getElementById("btnCancelarInsumo").addEventListener("click", () => document.getElementById("formInsumo").style.display = "none");
+function editarInsumo(id){ mostrarFormInsumo(ESTADO.insumos.find(i=>i.id===id)); }
+async function eliminarInsumo(id){
+  if (!confirm("¿Eliminar este insumo? Los tickets que ya lo usaron no cambian.")) return;
+  await api("DELETE", "/api/insumos/" + id);
+  renderInsumos();
+  status("🗑 Insumo eliminado.");
+}
+document.getElementById("btnGuardarInsumo").addEventListener("click", async () => {
+  const id = document.getElementById("insumoId").value;
+  const body = {
+    nombre: document.getElementById("insumoNombre").value.trim(),
+    modelo: document.getElementById("insumoModelo").value.trim(),
+    tipo: document.getElementById("insumoTipo").value,
+    stock: Number(document.getElementById("insumoStock").value || 0),
+    stock_minimo: Number(document.getElementById("insumoMinimo").value || 0),
+  };
+  if (!body.nombre){ status("⚠ Falta el nombre.", "var(--danger)"); return; }
+  if (id) await api("PUT", "/api/insumos/" + id, body);
+  else await api("POST", "/api/insumos", body);
+  document.getElementById("formInsumo").style.display = "none";
+  await renderInsumos();
+  cargarSelectsEnvio();
+  status("✅ Insumo guardado.", "var(--success)");
+});
+
+// Aviso antes de sacar del stock más de lo que hay. Devuelve true si se sigue.
+function confirmarStock(lineas){
+  const faltan = lineas.filter(l => !l.alcanza);
+  if (!faltan.length) return true;
+  return confirm("No alcanza el stock:\n\n" +
+    faltan.map(l => `• ${l.insumo}${l.modelo ? " " + l.modelo : ""}: hay ${l.stock}, se envían ${l.cantidad}`).join("\n") +
+    "\n\n¿Seguir igual? El stock va a quedar en negativo hasta que cargues el ingreso.");
+}
+function lineasStockManual(pares){
+  // pares: [{insumo_id, cantidad}] → agrupa y compara con el stock actual
+  const tot = {};
+  pares.filter(p => p.insumo_id).forEach(p => tot[p.insumo_id] = (tot[p.insumo_id] || 0) + Number(p.cantidad || 1));
+  return Object.entries(tot).map(([id, cant]) => {
+    const i = ESTADO.insumos.find(x => String(x.id) === String(id)) || {};
+    return {insumo: i.nombre || "", modelo: i.modelo || "", cantidad: cant, stock: Number(i.stock ?? 0), alcanza: Number(i.stock ?? 0) >= cant};
+  });
+}
+function textoStockDescontado(lista){
+  return (lista || []).map(x => `${x.cantidad} × ${x.insumo} (quedan ${x.stock})`).join(", ");
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+//  ENVÍO DE INSUMOS
+// ══════════════════════════════════════════════════════════════════════════
+async function cargarSelectsEnvio(){
+  const selS = document.getElementById("envioSucursal");
+  selS.innerHTML = "";
+  ESTADO.sucursales.forEach(s => selS.append(el("option", {value:s.id}, `${s.nombre}${s.empresa? " ("+s.empresa+")":""}`)));
+  const selI = document.getElementById("envioInsumo");
+  selI.innerHTML = "<option value=''>— libre (escribir abajo) —</option>";
+  ESTADO.insumos.forEach(i => selI.append(el("option", {value:i.id}, i.nombre + (i.modelo? " — "+i.modelo:"") + ` (stock: ${i.stock ?? 0})`)));
+  document.getElementById("envioFecha").value = new Date().toISOString().slice(0,10);
+}
+document.getElementById("envioInsumo").addEventListener("change", (e) => {
+  const insumo = ESTADO.insumos.find(i => String(i.id) === e.target.value);
+  if (insumo) document.getElementById("envioDescripcion").value = insumo.nombre + (insumo.modelo? " — "+insumo.modelo:"");
+});
+
+const LIMITE_DIAS_VERIFICAR = 30;
+
+function diasDesde(fechaISO){
+  if (!fechaISO) return null;
+  const f = new Date(fechaISO + "T00:00:00");
+  if (isNaN(f)) return null;
+  const hoy = new Date(new Date().toISOString().slice(0,10) + "T00:00:00");
+  return Math.round((hoy - f) / (1000*60*60*24));
+}
+
+async function renderEnvios(){
+  if (!ESTADO.sucursales.length) ESTADO.sucursales = await api("GET", "/api/sucursales");
+  ESTADO.insumos = await api("GET", "/api/insumos");
+  await cargarSelectsEnvio();
+  ESTADO.envios = await api("GET", "/api/envios");
+  pintarResumenVerificar();
+  pintarTablaEnvios();
+  pintarKpis();
+}
+function pintarKpis(){
+  const cont = document.getElementById("kpisEnvios");
+  cont.innerHTML = "";
+  const abiertos = ESTADO.envios.filter(e => !estaCerrado(e)).length;
+  const cerrados30 = ESTADO.envios.filter(e => estaCerrado(e) && (diasDesde(fechaCierre(e)) ?? 999) <= 30).length;
+  const mapa = ultimoEnvioPorSucursal();
+  const verificar = ESTADO.sucursales.filter(s => s.activa !== false).filter(s => {
+    const u = mapa[s.id]; if (!u) return true;
+    const d = diasDesde(u.fecha_envio); return d !== null && d >= LIMITE_DIAS_VERIFICAR;
+  }).length;
+  const bajos = ESTADO.insumos.filter(i => claseStock(i)).length;
+  const filtrar = (estado) => {
+    document.getElementById("filtroEstadoEnvio").value = estado;
+    pintarTablaEnvios();
+    document.getElementById("tablaEnvios").scrollIntoView({behavior: "smooth", block: "start"});
+  };
+  const kpi = (clase, ico, num, txt, fn) => el("button", {class: "kpi " + clase, onclick: fn},
+    el("span", {class: "ico"}, icono(ico, 22)), el("span", {}, el("div", {class: "num"}, String(num)), el("div", {class: "txt"}, txt)));
+  cont.append(
+    kpi("azul", "ticket", abiertos, "Tickets abiertos", () => filtrar("abierto")),
+    kpi("verde", "check", cerrados30, "Cerrados en 30 días", () => filtrar("cerrado")),
+    kpi("ambar", "alerta", verificar, "Sucursales a verificar", () => {
+      const c = document.getElementById("cardVerificar");
+      if (c.style.display !== "none") c.scrollIntoView({behavior: "smooth", block: "start"});
+    }),
+    kpi(bajos ? "rojo" : "azul", "insumos", bajos, "Insumos con stock bajo", () => cambiarTab("insumos")));
+}
+function nombreSucursal(id, alternativo){
+  if (id === null || id === undefined || id === "") return alternativo ? `${alternativo} (sin asociar)` : "— sin sucursal —";
+  const s = ESTADO.sucursales.find(x => String(x.id) === String(id));
+  return s ? s.nombre : "(sucursal eliminada)";
+}
+function sucursalDeEnvio(env){ return nombreSucursal(env.sucursal_id, env.sucursal_texto); }
+
+// ── Tickets ──────────────────────────────────────────────────────────────
+function codigoTicket(env){ return env.ticket || ("ENV-" + String(env.id).padStart(4, "0")); }
+function estaCerrado(env){ return env.estado === "cerrado" || env.estado === "recibido"; }
+function fechaCierre(env){ return env.fecha_cierre || env.fecha_recepcion || ""; }
+function badgeEstado(env){
+  return el("span", {class: "badge " + (estaCerrado(env) ? "cerrado" : "abierto")}, estaCerrado(env) ? "Cerrado" : "Abierto");
+}
+const hoyISO = () => new Date().toISOString().slice(0, 10);
+async function cambiarEstadoTicket(id, cerrar){
+  await api("PUT", "/api/envios/" + id, cerrar ? {estado: "cerrado", fecha_cierre: hoyISO()} : {estado: "abierto", fecha_cierre: ""});
+}
+// Lee el número de ticket impreso ("Ticket N° ENV-0012"), tolerando errores del OCR
+function detectarTicket(texto){
+  const n = normOCR(texto);
+  const m = n.match(/(?:^|[^A-Z])[EF][NM]V\s*[-–—_.~:]?\s*([0-9OQILS|]{3,6})(?![0-9])/) ||
+            n.match(/TICKET\s*N\S{0,2}\s*[:.]?\s*([0-9OQILS|]{3,6})(?![0-9])/);
+  if (!m) return "";
+  const num = parseInt(m[1].replace(/[OQ]/g, "0").replace(/[IL|]/g, "1").replace(/S/g, "5"), 10);
+  return isNaN(num) || num <= 0 ? "" : "ENV-" + String(num).padStart(4, "0");
+}
+// Tickets abiertos que se parecen a lo leído (cuando el número no se pudo leer)
+function sugerirTickets(r){
+  return ESTADO.envios.filter(e => !estaCerrado(e)).map(e => {
+    let p = 0;
+    if (r.sucursal && String(e.sucursal_id) === String(r.sucursal.id)) p += 3;
+    p += 3 * Math.max(0, ...r.items.map(it => parecido(it.descripcion, e.descripcion)));
+    if (r.fecha && e.fecha_envio){
+      const d = Math.abs((new Date(r.fecha) - new Date(e.fecha_envio)) / 86400000);
+      p += d === 0 ? 1.5 : d <= 7 ? 0.5 : 0;
+    }
+    if (r.responsable && parecido(r.responsable, e.responsable_envio) > 0.6) p += 1;
+    return {env: e, p};
+  }).filter(x => x.p >= 2.5).sort((a, b) => b.p - a.p).slice(0, 8);
+}
+function resumenTicket(e){
+  return `${sucursalDeEnvio(e)} · ${e.descripcion || ""} · ${(e.fecha_envio || "").split("-").reverse().join("/")}`;
+}
+
+// Cerrar un ticket cargando su comprobante desde la tabla
+let CIERRE_ID = null;
+function cerrarConComprobante(id){
+  CIERRE_ID = id;
+  document.getElementById("inputCierre").click();
+}
+document.getElementById("inputCierre").addEventListener("change", async (ev) => {
+  const files = [...ev.target.files];
+  ev.target.value = "";
+  const id = CIERRE_ID;
+  if (!files.length || id === null) return;
+  try {
+    await subirComprobantes(id, files.map(f => ({file: f})), (t) => status(t));
+    await renderEnvios();
+    const env = envioPorId(id);
+    status(`✅ Ticket ${env ? codigoTicket(env) : ""} cerrado con ${files.length} comprobante${files.length === 1 ? "" : "s"}.`, "var(--success)");
+    abrirVisor(id);
+  } catch(e){ status("❌ " + e.message, "var(--danger)"); }
+});
+
+// Última fecha de envío por sucursal (la más reciente, sin importar el estado)
+function ultimoEnvioPorSucursal(){
+  const mapa = {};
+  ESTADO.envios.forEach(env => {
+    const actual = mapa[env.sucursal_id];
+    if (!actual || (env.fecha_envio||"") > (actual.fecha_envio||"")) mapa[env.sucursal_id] = env;
+  });
+  return mapa;
+}
+
+function pintarResumenVerificar(){
+  const cont = document.getElementById("cardVerificar");
+  const lista = document.getElementById("listaVerificar");
+  lista.innerHTML = "";
+  const mapa = ultimoEnvioPorSucursal();
+  const activas = ESTADO.sucursales.filter(s => s.activa !== false);
+
+  const aVerificar = [];
+  activas.forEach(s => {
+    const ultimo = mapa[s.id];
+    if (!ultimo){
+      aVerificar.push({sucursal: s, dias: null, nunca: true});
+    } else {
+      const dias = diasDesde(ultimo.fecha_envio);
+      if (dias !== null && dias >= LIMITE_DIAS_VERIFICAR) aVerificar.push({sucursal: s, dias, nunca: false});
+    }
+  });
+  aVerificar.sort((a,b) => (b.dias ?? 9999) - (a.dias ?? 9999));
+
+  if (!aVerificar.length){ cont.style.display = "none"; return; }
+  cont.style.display = "block";
+  const VISIBLES = 5;
+  aVerificar.forEach((item, idx) => {
+    const texto = item.nunca
+      ? `${item.sucursal.nombre} — nunca se registró un envío`
+      : `${item.sucursal.nombre} — hace ${item.dias} días que se envió por última vez`;
+    lista.append(el("div", {class: "fila-verificar" + (idx >= VISIBLES ? " hidden extra" : ""), style:"padding:8px 0;border-bottom:1px solid #EEF2F7"},
+      el("span", {class:"badge pendiente", style:"margin-right:10px"}, item.nunca ? "Sin envíos" : (item.dias + " días")),
+      texto
+    ));
+  });
+  if (aVerificar.length > VISIBLES){
+    const btn = el("button", {class:"btn secundario", style:"margin-top:12px"}, `Ver las ${aVerificar.length} sucursales`);
+    btn.addEventListener("click", () => {
+      const ocultas = lista.querySelectorAll(".extra.hidden").length > 0;
+      lista.querySelectorAll(".extra").forEach(e => e.classList.toggle("hidden", !ocultas));
+      btn.textContent = ocultas ? "Ver menos" : `Ver las ${aVerificar.length} sucursales`;
+    });
+    lista.append(btn);
+  }
+}
+
+function pintarTablaEnvios(){
+  const texto = document.getElementById("buscarEnvio").value.toLowerCase();
+  const estadoF = document.getElementById("filtroEstadoEnvio").value;
+  const soloVerificar = document.getElementById("soloVerificar").checked;
+  const tbody = document.querySelector("#tablaEnvios tbody");
+  tbody.innerHTML = "";
+  let filas = [...ESTADO.envios].sort((a,b) => (b.fecha_envio||"").localeCompare(a.fecha_envio||""));
+  filas = filas.filter(env => {
+    if (estadoF && (estaCerrado(env) ? "cerrado" : "abierto") !== estadoF) return false;
+    if (soloVerificar && (diasDesde(env.fecha_envio) ?? 0) < LIMITE_DIAS_VERIFICAR) return false;
+    return [sucursalDeEnvio(env), codigoTicket(env), env.descripcion || ""].join(" ").toLowerCase().includes(texto);
+  });
+  if (!filas.length){ tbody.append(el("tr",{}, el("td",{colspan:"10", class:"empty"}, "Todavía no hay envíos registrados"))); return; }
+  filas.forEach(env => {
+    const badge = badgeEstado(env);
+    const btnToggle = estaCerrado(env)
+      ? el("button", {class:"btn secundario", title:"Volver a abrir el ticket", onclick:()=>toggleEstadoEnvio(env.id, env.estado)}, "Reabrir")
+      : el("button", {class:"btn", title:"Cargá el acuse firmado: el ticket se cierra", onclick:()=>cerrarConComprobante(env.id)}, "📎 Cerrar con comprobante");
+    const dias = diasDesde(env.fecha_envio);
+    const celdaDias = dias === null ? el("td", {}, "")
+      : el("td", {}, dias >= LIMITE_DIAS_VERIFICAR
+          ? el("span", {style:"color:var(--warning);font-weight:700"}, `⚠ ${dias}`)
+          : String(dias));
+    tbody.append(el("tr", {},
+      el("td", {}, el("span", {class:"ticket-cod", title:"Ver ticket", onclick:()=>abrirVisor(env.id)}, codigoTicket(env))),
+      el("td", {}, (env.fecha_envio || "").split("-").reverse().join("/")),
+      el("td", {}, sucursalDeEnvio(env)),
+      el("td", {}, env.descripcion || ""),
+      el("td", {}, String(env.cantidad ?? "")),
+      el("td", {}, env.responsable_envio || ""),
+      celdaDias,
+      el("td", {}, badge),
+      el("td", {}, el("button", {class:"btn-adj" + ((env.comprobantes||[]).length ? "" : " vacio"), title:"Ver / agregar comprobantes", onclick:()=>abrirVisor(env.id)},
+        (env.comprobantes||[]).length ? `📎 ${(env.comprobantes||[]).length}` : "📎 +")),
+      el("td", {}, btnToggle, " ", el("span", {class:"link-x", onclick:()=>eliminarEnvio(env.id)}, "✕"))
+    ));
+  });
+}
+document.getElementById("buscarEnvio").addEventListener("input", pintarTablaEnvios);
+document.getElementById("soloVerificar").addEventListener("change", pintarTablaEnvios);
+document.getElementById("filtroEstadoEnvio").addEventListener("change", pintarTablaEnvios);
+
+async function toggleEstadoEnvio(id, estadoActual){
+  const cerrar = !(estadoActual === "cerrado" || estadoActual === "recibido");
+  await cambiarEstadoTicket(id, cerrar);
+  await renderEnvios();
+}
+async function eliminarEnvio(id){
+  const envDel = envioPorId(id);
+  const nComp = (envDel && envDel.comprobantes || []).length;
+  const nStock = (envDel && envDel.stock_descontado || []).length;
+  if (!confirm(`¿Eliminar el ticket ${envDel ? codigoTicket(envDel) : ""}?` + (nComp ? `\nTambién se borran sus ${nComp} comprobante(s).` : "")
+      + (nStock ? `\nLo descontado del stock se devuelve (${textoStockDescontado(envDel.stock_descontado)}).` : ""))) return;
+  await api("DELETE", "/api/envios/" + id);
+  renderEnvios();
+}
+document.getElementById("btnRegistrarEnvio").addEventListener("click", async () => {
+  const btn = document.getElementById("btnRegistrarEnvio");
+  if (btn.disabled) return; // evita doble clic / doble envío
+  const body = {
+    sucursal_id: Number(document.getElementById("envioSucursal").value),
+    insumo_id: document.getElementById("envioInsumo").value ? Number(document.getElementById("envioInsumo").value) : null,
+    descripcion: document.getElementById("envioDescripcion").value.trim(),
+    cantidad: Number(document.getElementById("envioCantidad").value || 1),
+    fecha_envio: document.getElementById("envioFecha").value,
+    responsable_envio: document.getElementById("envioResponsable").value.trim(),
+    observaciones: document.getElementById("envioObs").value.trim(),
+    estado: "abierto",
+  };
+  if (!body.sucursal_id || !body.descripcion){ status("⚠ Elegí sucursal y describí el envío.", "var(--danger)"); return; }
+  if (!confirmarStock(lineasStockManual([{insumo_id: body.insumo_id, cantidad: body.cantidad}]))) return;
+  btn.disabled = true;
+  const textoOriginal = btn.textContent;
+  btn.textContent = "Registrando…";
+  try {
+    const creado = await api("POST", "/api/envios", body);
+    const nAdj = ADJ_PENDIENTES.length;
+    if (nAdj){
+      await subirComprobantes(creado.id, ADJ_PENDIENTES, (t) => { btn.textContent = t; });
+      ADJ_PENDIENTES = []; pintarPendientes();
+      document.getElementById("scanPanel").classList.add("hidden");
+    }
+    document.getElementById("envioDescripcion").value = "";
+    document.getElementById("envioObs").value = "";
+    await renderEnvios();
+    const stockTxt = (creado.stock_descontado || []).length ? ` Stock: ${textoStockDescontado(creado.stock_descontado)}.` : "";
+    status((nAdj ? `✅ Ticket ${codigoTicket(creado)} registrado y cerrado con ${nAdj} comprobante${nAdj === 1 ? "" : "s"}.`
+                 : `✅ Ticket ${codigoTicket(creado)} abierto. Se cierra cuando cargues su comprobante.`) + stockTxt, "var(--success)");
+  } catch(e){
+    status("❌ " + e.message, "var(--danger)");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = textoOriginal;
+  }
+});
+
+// ══════════════════════════════════════════════════════════════════════════
+//  ESCANEAR ACUSE → completar el formulario de envío
+//  El OCR (Tesseract) corre en el navegador de quien lo usa: el servidor no
+//  necesita instalar nada. Las librerías se sirven desde static/vendor, así
+//  que funciona aunque la red no tenga salida a internet.
+// ══════════════════════════════════════════════════════════════════════════
+// <<parser  (funciones puras: leen el texto del OCR y devuelven los datos)
+const MESES_OCR = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+
+function normOCR(t){
+  return (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+}
+function clave(t){ return normOCR(t).replace(/[^A-Z0-9]+/g, ""); }
+function bigramas(t){
+  const s = normOCR(t).replace(/[^A-Z0-9]+/g, " ").trim();
+  const res = [];
+  for (let i = 0; i < s.length - 1; i++) res.push(s.slice(i, i + 2));
+  return res;
+}
+// Parecido entre dos textos de 0 a 1 (coeficiente de Dice sobre pares de letras)
+function parecido(a, b){
+  const A = bigramas(a), B = bigramas(b);
+  if (!A.length || !B.length) return 0;
+  const cuenta = {};
+  A.forEach(x => cuenta[x] = (cuenta[x] || 0) + 1);
+  let comunes = 0;
+  B.forEach(x => { if (cuenta[x] > 0){ comunes++; cuenta[x]--; } });
+  return (2 * comunes) / (A.length + B.length);
+}
+// El OCR a veces confunde números con letras dentro de "(1)"
+function numeroOCR(t){
+  const n = parseInt(String(t).replace(/[lI|!]/g, "1").replace(/[oO]/g, "0").replace(/[sS]/g, "5").replace(/\D/g, ""), 10);
+  return isNaN(n) || n <= 0 || n > 999 ? null : n;
+}
+function limpiarValor(t){
+  return (t || "").replace(/[_…·]+/g, " ").replace(/\.{2,}/g, " ").replace(/\s+/g, " ").replace(/^[\s:;.,\-]+|[\s:;.,\-]+$/g, "").trim();
+}
+// Busca la primera línea que cumpla `regex` (sobre el texto sin tildes) y
+// devuelve lo que viene después de la etiqueta, en el texto original.
+function valorDeEtiqueta(lineas, regex){
+  for (const linea of lineas){
+    const m = normOCR(linea).match(regex);
+    if (m){
+      const valor = limpiarValor(linea.slice(m.index + m[0].length));
+      if (valor) return valor;
+    }
+  }
+  return "";
+}
+function fechaDesdeTexto(t){
+  const n = normOCR(t);
+  let m = n.match(/(\d{1,2})\s*DE\s*([A-Z]{3,})\s*(?:DEL?\s*)?(\d{4})/);
+  if (m){
+    const mes = MESES_OCR.indexOf(m[2].slice(0, 3).toLowerCase());
+    if (mes >= 0) return `${m[3]}-${String(mes + 1).padStart(2, "0")}-${String(+m[1]).padStart(2, "0")}`;
+  }
+  return fechaCorta(n);
+}
+// "04/08/26" o "04/08/2026" → "2026-08-04"
+function fechaCorta(t){
+  const m = normOCR(t).match(/(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4}|\d{2})(?!\d)/);
+  if (!m) return "";
+  const d = +m[1], mes = +m[2], a = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+  if (a < 2000 || a > 2099 || mes < 1 || mes > 12 || d < 1 || d > 31) return "";
+  return `${a}-${String(mes).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+// "(1) Toner DR TN1000, (2) Drum DR1060" → [{cantidad:1, descripcion:"Toner DR TN1000"}, ...]
+function itemsDesdeContenido(t){
+  const items = [];
+  const re = /[\(\[\{]\s*([0-9lIoOsS|!]{1,3})\s*[\)\]\}]\s*([^\(\[\{]+)/g;
+  let m;
+  while ((m = re.exec(t))){
+    const cantidad = numeroOCR(m[1]);
+    const descripcion = limpiarValor(m[2].replace(/\s+(Y|E)\s*$/i, ""));
+    if (cantidad && descripcion) items.push({cantidad, descripcion});
+  }
+  if (!items.length){
+    const v = limpiarValor(t);
+    if (!v) return items;
+    // Sin paréntesis: "2 Toner TN1000" / "Toner TN1000 x2"
+    let mm = v.match(/^(\d{1,3})\s+(.+)$/) || null;
+    if (mm) items.push({cantidad: +mm[1], descripcion: mm[2]});
+    else if ((mm = v.match(/^(.+?)\s*[xX]\s*(\d{1,3})$/))) items.push({cantidad: +mm[2], descripcion: mm[1]});
+    else items.push({cantidad: 1, descripcion: v});
+  }
+  return items;
+}
+function buscarSucursal(texto, sucursales, textoCompleto){
+  let mejor = null, puntaje = 0;
+  if (texto){
+    sucursales.forEach(s => {
+      let p = parecido(texto, s.nombre);
+      if (clave(texto) === clave(s.nombre)) p = 1;
+      else if (clave(s.nombre).length >= 4 && clave(texto).includes(clave(s.nombre))) p = Math.max(p, 0.9);
+      if (p > puntaje){ puntaje = p; mejor = s; }
+    });
+    if (puntaje >= 0.55) return {sucursal: mejor, puntaje};
+  }
+  // Sin etiqueta legible: buscar cualquier nombre de sucursal en todo el texto
+  const todo = clave(textoCompleto);
+  mejor = null;
+  sucursales.forEach(s => {
+    const k = clave(s.nombre);
+    if (k.length >= 5 && todo.includes(k) && (!mejor || k.length > clave(mejor.nombre).length)) mejor = s;
+  });
+  return mejor ? {sucursal: mejor, puntaje: 0.8} : null;
+}
+function buscarInsumo(descripcion, insumos){
+  const kd = clave(descripcion);
+  let mejor = null, puntaje = 0;
+  insumos.forEach(i => {
+    let p = Math.max(parecido(descripcion, i.nombre), parecido(descripcion, (i.nombre || "") + " " + (i.modelo || "")));
+    const km = clave(i.modelo), kn = clave(i.nombre);
+    if (km.length >= 3 && kd.includes(km)) p = Math.max(p, 0.95);
+    if (kn.length >= 4 && kd.includes(kn)) p = Math.max(p, 0.9);
+    if (p > puntaje){ puntaje = p; mejor = i; }
+  });
+  return puntaje >= 0.6 ? {insumo: mejor, puntaje} : null;
+}
+function analizarAcuse(texto, sucursales, insumos){
+  const lineas = (texto || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const plano = lineas.join(" ");
+  const r = {};
+
+  // Fecha: "Fecha de envió: 10 de abril del 2026" (o la del encabezado)
+  r.fecha = fechaDesdeTexto(valorDeEtiqueta(lineas, /FECHA\s*DE\s*ENVI\S*\s*[:;.]?/)) || fechaDesdeTexto(plano);
+
+  // Responsable: "...documento yo Nombre Apellido. Hago constar..."
+  const mResp = plano.match(/\b[Yy][Oo]\s+(.{3,60}?)\s*[.,;]?\s+(?:[Hh]ago|HAGO|[Hh]ag)/);
+  if (mResp){
+    const v = limpiarValor(mResp[1]);
+    if (/[A-Za-zÁÉÍÓÚÑáéíóúñ]{2,}/.test(v)) r.responsable = v;
+  }
+
+  // Contenido: "Contenido del envió: (1) Toner DR TN1000"
+  let contenido = valorDeEtiqueta(lineas, /CONTENIDO\s*DEL?\s*ENVI\S*\s*[:;.]?/);
+  if (!contenido){
+    const mEnt = plano.match(/entrega\s+de\s+(.+?)\s+en\s+la\s+recep/i);
+    if (mEnt) contenido = mEnt[1];
+  }
+  r.items = itemsDesdeContenido(contenido).map(it => ({...it, ...(buscarInsumo(it.descripcion, insumos) || {})}));
+
+  // Sucursal: "Local/Sucursal a enviar: SUCURSAL OESTE"
+  const sucTexto = valorDeEtiqueta(lineas, /SUCURSAL\s*(?:A\s*ENVIAR|DE\s*RECEPCION)?\s*[:;.]?/);
+  r.sucursalTexto = sucTexto;
+  const s = buscarSucursal(sucTexto, sucursales, plano);
+  if (s) r.sucursal = s.sucursal;
+
+  r.para = valorDeEtiqueta(lineas, /^PARA\s*[:;.]/);
+  r.area = valorDeEtiqueta(lineas, /^AREA\s*[:;.]/);
+  return r;
+}
+// ── Constancia de Recepción de Bienes de Uso (FL-ADM-10) ──────────────────
+// Es una tabla. Se arman las filas por la altura de cada palabra (corrigiendo
+// la inclinación de la hoja), se separan las celdas por los espacios grandes
+// entre palabras y se reconoce cada dato por su forma: la fecha, "(1) Mouse…",
+// el área en mayúsculas y los dos nombres (responsable de entrega y de uso).
+function esConstancia(texto){
+  const n = normOCR(texto);
+  return /CONSTANCIA/.test(n) && /BIENES/.test(n);
+}
+function soloNombre(t){ return limpiarValor((t || "").replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñü.' ]+/g, " ")); }
+const RE_LETRAS = /[A-Za-zÁÉÍÓÚÑáéíóúñ]/;
+function esNombrePropio(cel){
+  const ps = cel.ws.map(w => w.t.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñü]/g, "")).filter(Boolean);
+  return ps.length >= 2 && ps.length <= 4 && ps.every(p => p.length >= 2 && /^[A-ZÁÉÍÓÚÑ][a-záéíóúñü]+$/.test(p));
+}
+function filasConstancia(palabras){
+  let ws = (palabras || []).filter(w => w.text && w.text.trim() && w.confidence >= 30).map(w => ({
+    t: w.text.trim(), c: w.confidence, x0: w.bbox.x0, x1: w.bbox.x1, y0: w.bbox.y0, y1: w.bbox.y1,
+    xc: (w.bbox.x0 + w.bbox.x1) / 2, yc: (w.bbox.y0 + w.bbox.y1) / 2, h: w.bbox.y1 - w.bbox.y0 }));
+  // Fuera basura: sin letras ni números, letras sueltas dudosas, cajas deformes
+  ws = ws.filter(w => /[A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]/.test(w.t) && !(w.t.length <= 2 && w.c < 60 && !/^\d+$/.test(w.t))
+                      && (w.x1 - w.x0) <= Math.max(4 * w.h, 1) * Math.max(w.t.length, 1));
+  if (!ws.length) return [];
+  const alturas = ws.map(w => w.h).sort((a, b) => a - b);
+  const alto = alturas[Math.floor(alturas.length / 2)] || 20;
+
+  // Inclinación: pendiente mediana entre palabras vecinas de un mismo renglón
+  const pend = [];
+  ws.forEach(a => ws.forEach(b => {
+    const dx = b.xc - a.xc, dy = b.yc - a.yc;
+    if (dx > alto * 2 && dx < alto * 30 && Math.abs(dy) < alto * 0.6 && a.c >= 80 && b.c >= 80) pend.push(dy / dx);
+  }));
+  pend.sort((a, b) => a - b);
+  const incl = pend.length >= 3 ? pend[Math.floor(pend.length / 2)] : 0;
+  ws.forEach(w => w.yd = w.yc - incl * w.xc);
+
+  // Renglones
+  ws.sort((a, b) => a.yd - b.yd);
+  const renglones = [];
+  ws.forEach(w => {
+    const g = renglones[renglones.length - 1];
+    if (g && Math.abs(w.yd - g.yd) < alto * 0.75){ g.ws.push(w); g.yd = (g.yd * (g.ws.length - 1) + w.yd) / g.ws.length; }
+    else renglones.push({yd: w.yd, ws: [w]});
+  });
+
+  const filas = [];
+  renglones.forEach(g => {
+    // Celdas: palabras separadas por un espacio chico van juntas
+    const ps = g.ws.sort((a, b) => a.x0 - b.x0);
+    const celdas = [];
+    ps.forEach(w => {
+      const c = celdas[celdas.length - 1];
+      if (c && w.x0 - c.x1 < alto * 1.6){ c.ws.push(w); c.x1 = Math.max(c.x1, w.x1); }
+      else celdas.push({x0: w.x0, x1: w.x1, ws: [w]});
+    });
+    celdas.forEach(c => c.t = c.ws.map(w => w.t).join(" "));
+
+    const iDesc = celdas.findIndex(c => /[\(\[\{]\s*[0-9lIoO|]{1,3}\s*[\)\]\}]/.test(c.t));
+    const iFecha = celdas.findIndex(c => fechaCorta(c.t));
+    if (iDesc < 0 && iFecha < 0) return;
+    let desc = iDesc >= 0 ? celdas[iDesc] : null;
+    if (!desc){
+      // Sin "(n)": la celda con más letras a la derecha de la fecha
+      const cand = celdas.slice(iFecha + 1).filter(c => !esNombrePropio(c));
+      desc = cand.sort((a, b) => (b.t.match(/[A-Za-zÁÉÍÓÚÑáéíóúñ]/g) || []).length - (a.t.match(/[A-Za-zÁÉÍÓÚÑáéíóúñ]/g) || []).length)[0];
+    }
+    // Solo filas con una descripción legible (lo manuscrito ilegible se descarta)
+    if (!desc || !desc.ws.some(w => w.c >= 70 && /[A-Za-zÁÉÍÓÚÑáéíóúñ]{4,}/.test(w.t))) return;
+    const iD = celdas.indexOf(desc);
+    const it = itemsDesdeContenido(desc.t)[0] || {cantidad: 1, descripcion: limpiarValor(desc.t)};
+    const despues = celdas.slice(iD + 1);
+    const nombres = despues.filter(esNombrePropio);
+    const iPrimerNombre = nombres.length ? despues.indexOf(nombres[0]) : despues.length;
+    const medio = despues.slice(0, iPrimerNombre);
+    const area = medio.filter(c => /^[A-ZÁÉÍÓÚÑ0-9.\- ]{2,20}$/.test(c.t) && RE_LETRAS.test(c.t)).pop();
+    const sucursal = medio.find(c => c !== area);
+    const antes = celdas.slice(0, iD).filter((c, k) => k !== iFecha);
+    filas.push({
+      fecha: iFecha >= 0 ? fechaCorta(celdas[iFecha].t) : "",
+      activo: antes.length ? limpiarValor(antes[antes.length - 1].t) : "",
+      serie: antes.length > 1 ? limpiarValor(antes[0].t) : "",
+      cantidad: it.cantidad, descripcion: it.descripcion,
+      sucursal: sucursal ? limpiarValor(sucursal.t) : "",
+      area: area ? limpiarValor(area.t) : "",
+      entrega: nombres[0] ? soloNombre(nombres[0].t) : "",
+      uso: nombres[1] ? soloNombre(nombres[1].t) : "",
+    });
+  });
+  return filas;
+}
+function analisisConstancia(filas, texto, sucursales, insumos){
+  const r = {tipo: "constancia", filas: filas || []};
+  r.items = r.filas.filter(f => f.descripcion).map(f => ({cantidad: f.cantidad || 1, descripcion: f.descripcion, fecha: f.fecha,
+    ...(buscarInsumo(f.descripcion, insumos) || {})}));
+  const f0 = r.filas[0] || {};
+  r.fecha = f0.fecha || "";
+  r.responsable = f0.entrega || "";
+  r.para = f0.uso || "";
+  r.area = f0.area || "";
+  r.sucursalTexto = f0.sucursal || "";
+  if (clave(f0.sucursal).length >= 3){
+    const s = buscarSucursal(f0.sucursal, sucursales, "");
+    if (s) r.sucursal = s.sucursal;
+  }
+  const lineas = (texto || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  r.empresa = limpiarValor(valorDeEtiqueta(lineas, /EMPRESA\s*[|:;]?/).replace(/[|\[\]{}]/g, " ").replace(/^([A-Z]{1,2}\s+)+(?=[A-Z][a-z])/, ""));
+  return r;
+}
+// Analiza el resultado del OCR. Devuelve {r, guardar}: r = datos para el
+// formulario; guardar = lo que conviene guardar con el comprobante.
+function analizarOCR(data, sucursales, insumos){
+  const texto = (data && data.text) || "";
+  if (esConstancia(texto)){
+    const filas = filasConstancia(data.words);
+    return {r: analisisConstancia(filas, texto, sucursales, insumos), guardar: {tipo: "constancia", filas}};
+  }
+  return {r: {tipo: "acuse", ...analizarAcuse(texto, sucursales, insumos)}, guardar: {tipo: "acuse"}};
+}
+// Lo mismo, pero a partir de lo guardado en un comprobante
+function analisisGuardado(comp, sucursales, insumos){
+  const d = comp.datos_ocr || {};
+  if (d.tipo === "constancia" || (!d.tipo && esConstancia(comp.texto_ocr)))
+    return analisisConstancia(d.filas || [], comp.texto_ocr, sucursales, insumos);
+  return {tipo: "acuse", ...analizarAcuse(comp.texto_ocr, sucursales, insumos)};
+}
+const NOMBRES_DOC = {acuse: "Acuse de envío", constancia: "Constancia de recepción de bienes de uso"};
+const ETIQ = (tipo) => tipo === "constancia"
+  ? {resp: "Resp. entrega", para: "Resp. uso", obs: "Recibe"}
+  : {resp: "Responsable", para: "Para", obs: "Para"};
+// parser>>
+
+let scanWorkerPromesa = null;
+let FASE_OCR = "Leyendo el documento…";
+const scanScripts = {};
+function cargarScript(src){
+  if (!scanScripts[src]) scanScripts[src] = new Promise((ok, mal) => {
+    const s = document.createElement("script");
+    s.src = src; s.onload = ok;
+    s.onerror = () => { delete scanScripts[src]; mal(new Error("No se pudo cargar " + src + ". Seguramente el servidor que está abierto es una versión vieja: cerralo y abrí de nuevo iniciar_servidor.bat.")); };
+    document.head.append(s);
+  });
+  return scanScripts[src];
+}
+function scanAvance(pct, texto){
+  document.getElementById("scanBarra").style.width = Math.round(pct) + "%";
+  document.getElementById("scanEstado").textContent = texto;
+}
+function obtenerWorkerOCR(){
+  if (!scanWorkerPromesa) scanWorkerPromesa = (async () => {
+    await cargarScript("/static/vendor/tesseract/tesseract.min.js");
+    scanAvance(5, "Cargando el lector de texto (la primera vez tarda un poco)…");
+    const w = await Tesseract.createWorker("spa", 1, {
+      workerPath: "/static/vendor/tesseract/worker.min.js",
+      corePath: "/static/vendor/tesseract/core",
+      langPath: "/static/vendor/tesseract/lang",
+      gzip: true,
+      logger: m => {
+        if (m.status === "recognizing text") scanAvance(30 + m.progress * 70, `${FASE_OCR} ${Math.round(m.progress * 100)}%`);
+      },
+    });
+    // Segmentación automática (igual que Tesseract de escritorio): entiende
+    // columnas y tablas mucho mejor que el modo "un solo bloque".
+    await w.setParameters({tessedit_pageseg_mode: "3"});
+    return w;
+  })().catch(e => { scanWorkerPromesa = null; throw e; });
+  return scanWorkerPromesa;
+}
+function rotarCanvas(c, grados){
+  grados = ((grados || 0) % 360 + 360) % 360;
+  if (!grados) return c;
+  const r = document.createElement("canvas");
+  const lado = grados === 180;
+  r.width = lado ? c.width : c.height; r.height = lado ? c.height : c.width;
+  const ctx = r.getContext("2d");
+  ctx.translate(r.width / 2, r.height / 2);
+  ctx.rotate(grados * Math.PI / 180);
+  ctx.drawImage(c, -c.width / 2, -c.height / 2);
+  return r;
+}
+function escalarCanvas(c, ladoMax){
+  const e = ladoMax / Math.max(c.width, c.height);
+  if (e >= 1) return c;
+  const r = document.createElement("canvas");
+  r.width = Math.round(c.width * e); r.height = Math.round(c.height * e);
+  const ctx = r.getContext("2d");
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, r.width, r.height);
+  ctx.drawImage(c, 0, 0, r.width, r.height);
+  return r;
+}
+// Convierte la imagen o la 1ª página del PDF en un canvas listo para el OCR
+// (≈3300 px del lado mayor: la resolución de un escaneo a 300 dpi)
+async function archivoACanvas(archivo, grados){
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (archivo.type === "application/pdf" || /\.pdf$/i.test(archivo.name || "")){
+    await cargarScript("/static/vendor/pdfjs/pdf.min.js");
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "/static/vendor/pdfjs/pdf.worker.min.js";
+    const pdf = await pdfjsLib.getDocument({data: await archivo.arrayBuffer()}).promise;
+    const pagina = await pdf.getPage(1);
+    const base = pagina.getViewport({scale: 1});
+    const vp = pagina.getViewport({scale: Math.min(6, 3300 / Math.max(base.width, base.height)),
+                                   rotation: (pagina.rotate + (grados || 0)) % 360});
+    canvas.width = vp.width; canvas.height = vp.height;
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await pagina.render({canvasContext: ctx, viewport: vp}).promise;
+    return canvas;
+  }
+  const img = await new Promise((ok, mal) => {
+    const i = new Image();
+    i.onload = () => ok(i);
+    i.onerror = () => mal(new Error("No se pudo abrir la imagen. Probá con JPG, PNG o PDF."));
+    i.src = URL.createObjectURL(archivo);
+  });
+  // Fotos de celular muy grandes se achican; escaneos chicos se agrandan
+  const escala = Math.max(0.3, Math.min(2.5, 3300 / Math.max(img.naturalWidth, img.naturalHeight)));
+  canvas.width = Math.round(img.naturalWidth * escala);
+  canvas.height = Math.round(img.naturalHeight * escala);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  URL.revokeObjectURL(img.src);
+  return rotarCanvas(canvas, grados);
+}
+// Lee el texto; si la hoja vino girada (pocas palabras claras), prueba las
+// otras orientaciones en una copia chica y lee de nuevo en la correcta.
+async function ocrInteligente(canvas, gradosConocidos){
+  const w = await obtenerWorkerOCR();
+  const puntaje = d => (d.words || []).filter(x => x.confidence >= 75 && /[A-Za-zÁÉÍÓÚÑáéíóúñ]{3,}/.test(x.text)
+    && (x.bbox.x1 - x.bbox.x0) > (x.bbox.y1 - x.bbox.y0)).length;
+  if (gradosConocidos){
+    FASE_OCR = "Leyendo el documento…";
+    const c = rotarCanvas(canvas, gradosConocidos);
+    return {data: (await w.recognize(c)).data, rotacion: gradosConocidos, canvas: c};
+  }
+  FASE_OCR = "Leyendo el documento…";
+  let {data} = await w.recognize(canvas);
+  if (puntaje(data) >= 20) return {data, rotacion: 0, canvas};
+  const chico = escalarCanvas(canvas, 1600);
+  let mejor = {rot: 0, p: -1};
+  for (const rot of [0, 90, 270, 180]){
+    FASE_OCR = `Detectando la orientación de la hoja (${rot}°)…`;
+    const p = puntaje((await w.recognize(rotarCanvas(chico, rot))).data);
+    if (p > mejor.p) mejor = {rot, p};
+  }
+  FASE_OCR = "Leyendo el documento…";
+  if (!mejor.rot) return {data, rotacion: 0, canvas};
+  const c = rotarCanvas(canvas, mejor.rot);
+  ({data} = await w.recognize(c));
+  return {data, rotacion: mejor.rot, canvas: c};
+}
+function marcarAuto(id){
+  const e = document.getElementById(id);
+  e.classList.add("autollenado");
+  const quitar = () => { e.classList.remove("autollenado"); e.removeEventListener("input", quitar); e.removeEventListener("change", quitar); };
+  e.addEventListener("input", quitar); e.addEventListener("change", quitar);
+}
+function aplicarItem(item){
+  const selI = document.getElementById("envioInsumo");
+  if (item.insumo){
+    selI.value = String(item.insumo.id);
+    document.getElementById("envioDescripcion").value = item.insumo.nombre + (item.insumo.modelo ? " — " + item.insumo.modelo : "");
+    marcarAuto("envioInsumo");
+  } else {
+    selI.value = "";
+    document.getElementById("envioDescripcion").value = item.descripcion;
+  }
+  document.getElementById("envioCantidad").value = item.cantidad;
+  marcarAuto("envioDescripcion"); marcarAuto("envioCantidad");
+  if (item.fecha){ document.getElementById("envioFecha").value = item.fecha; marcarAuto("envioFecha"); }
+}
+function llenarFormularioDesdeScan(r){
+  if (r.items.length) aplicarItem(r.items[0]);
+  if (r.sucursal){ document.getElementById("envioSucursal").value = String(r.sucursal.id); marcarAuto("envioSucursal"); }
+  if (r.fecha){ document.getElementById("envioFecha").value = r.fecha; marcarAuto("envioFecha"); }
+  if (r.responsable){ document.getElementById("envioResponsable").value = r.responsable; marcarAuto("envioResponsable"); }
+  const obs = document.getElementById("envioObs");
+  if ((r.para || r.area || r.empresa) && !obs.value.trim()){
+    const partes = [r.para ? `${ETIQ(r.tipo).obs}: ${r.para}` : "", r.area ? `Área: ${r.area}` : "", r.empresa || ""].filter(Boolean);
+    obs.value = `${partes.join(" — ")} (cargado desde ${r.tipo === "constancia" ? "constancia escaneada" : "acuse escaneado"})`;
+    marcarAuto("envioObs");
+  }
+}
+// Recuadro "este documento es del ticket…" / "¿corresponde a un ticket abierto?"
+function mostrarTicketScan(r, pendiente, candidatos, seguro){
+  const box = document.getElementById("scanTicket");
+  box.innerHTML = "";
+  const caja = el("div", {class:"ticket-box"});
+  let elegido = candidatos[0].env;
+  if (seguro){
+    caja.append(el("h4", {}, "🎫 Este documento es del ticket ", el("span", {class:"ticket-cod"}, codigoTicket(elegido)), " ", badgeEstado(elegido)),
+      el("div", {class:"resumen"}, resumenTicket(elegido) + (estaCerrado(elegido) ? " — ya estaba cerrado: el archivo se suma como comprobante extra." : "")));
+  } else {
+    const sel = el("select", {});
+    candidatos.forEach(c => sel.append(el("option", {value: c.env.id}, `${codigoTicket(c.env)} — ${resumenTicket(c.env)}`)));
+    sel.addEventListener("change", () => { elegido = envioPorId(Number(sel.value)); });
+    caja.append(el("h4", {}, "🎫 ¿Este documento corresponde a un ticket abierto?"),
+      el("div", {class:"resumen"}, "No se pudo leer el número de ticket, pero estos tickets abiertos se parecen. Si es uno de ellos, adjuntalo ahí:"), sel);
+  }
+  const btnSi = el("button", {class:"btn", onclick: async () => {
+    if (btnSi.disabled) return;
+    btnSi.disabled = true;
+    try {
+      const id = elegido.id, cod = codigoTicket(elegido), yaCerrado = estaCerrado(elegido);
+      await subirComprobantes(id, [pendiente], (t) => status(t));
+      ADJ_PENDIENTES = ADJ_PENDIENTES.filter(p => p !== pendiente); pintarPendientes();
+      box.innerHTML = "";
+      document.getElementById("scanPanel").classList.add("hidden");
+      document.querySelectorAll(".autollenado").forEach(e => e.classList.remove("autollenado"));
+      await renderEnvios();
+      status(yaCerrado ? `✅ Comprobante agregado al ticket ${cod}.` : `✅ Ticket ${cod} cerrado con el comprobante.`, "var(--success)");
+      abrirVisor(id);
+    } catch(e){ status("❌ " + e.message, "var(--danger)"); btnSi.disabled = false; }
+  }}, estaCerrado(elegido) && seguro ? "📎 Agregar al ticket" : "📎 Adjuntar y cerrar ticket");
+  const btnNo = el("button", {class:"btn secundario", onclick: () => {
+    box.innerHTML = "";
+    if (seguro){ llenarFormularioDesdeScan(r); mostrarResultadoScan(r); }
+    status("Completá el formulario y tocá «Registrar envío» para abrir un ticket nuevo.");
+  }}, "No, es un envío nuevo");
+  caja.append(el("div", {class:"fila-botones", style:"justify-content:flex-start"}, btnSi, btnNo));
+  box.append(caja);
+}
+function mostrarResultadoScan(r, sinItems){
+  const ul = document.getElementById("scanResultado");
+  ul.innerHTML = "";
+  const fila = (ok, etiqueta, valor) => ul.append(el("li", {class: ok ? "ok" : "falta"},
+    el("span", {class:"ico"}, ok ? "✔" : "⚠"), el("b", {}, etiqueta + ": "), valor));
+  const it = r.items[0];
+  const et = ETIQ(r.tipo);
+  fila(true, "Documento", (NOMBRES_DOC[r.tipo] || "Documento") + (r.empresa ? ` — ${r.empresa}` : ""));
+  fila(!!it, "Contenido", it ? `(${it.cantidad}) ${it.descripcion}` : "no se pudo leer — completalo a mano");
+  if (it) fila(!!it.insumo, "Insumo", it.insumo
+    ? `${it.insumo.nombre}${it.insumo.modelo ? " — " + it.insumo.modelo : ""}`
+    : "no coincide con ninguno cargado en Insumos (queda como descripción libre)");
+  fila(!!r.sucursal, "Sucursal", r.sucursal ? r.sucursal.nombre : (r.sucursalTexto ? `"${r.sucursalTexto}" no coincide con ninguna sucursal` : "no se pudo leer — elegila a mano"));
+  fila(!!r.fecha, "Fecha", r.fecha ? r.fecha.split("-").reverse().join("/") : "no se pudo leer — queda la de hoy");
+  fila(!!r.responsable, et.resp, r.responsable || "no se pudo leer");
+  if (r.para || r.area) fila(true, et.para, (r.para || "—") + (r.area ? ` (Área: ${r.area})` : ""));
+
+  const cont = document.getElementById("scanItems");
+  cont.innerHTML = "";
+  if (r.items.length > 1 && !sinItems){
+    cont.append(el("div", {class:"muted", style:"margin:10px 0 6px"}, `Este documento tiene ${r.items.length} ítems. Se cargó el primero; podés elegir otro o registrar todos juntos:`));
+    r.items.forEach((item, idx) => cont.append(el("div", {class:"scan-item"},
+      el("span", {}, `${item.fecha ? item.fecha.split("-").reverse().join("/") + " · " : ""}(${item.cantidad}) ${item.insumo ? item.insumo.nombre + (item.insumo.modelo ? " — " + item.insumo.modelo : "") : item.descripcion}`),
+      el("button", {class:"btn secundario", onclick: () => { aplicarItem(item); status(`Cargado el ítem ${idx + 1}.`); }}, "Usar este"))));
+    cont.append(el("div", {class:"fila-botones"},
+      el("button", {class:"btn", onclick: (e) => registrarTodosLosItems(r.items, e.target)}, `📦 Registrar los ${r.items.length} ítems`)));
+  }
+}
+async function registrarTodosLosItems(items, btn){
+  const sucursal_id = Number(document.getElementById("envioSucursal").value);
+  if (!sucursal_id){ status("⚠ Elegí la sucursal.", "var(--danger)"); return; }
+  if (btn.disabled) return;
+  if (!confirmarStock(lineasStockManual(items.map(it => ({insumo_id: it.insumo ? it.insumo.id : null, cantidad: it.cantidad}))))) return;
+  btn.disabled = true;
+  try {
+    const adjuntos = [...ADJ_PENDIENTES];
+    for (const item of items){
+      const creado = await api("POST", "/api/envios", {
+        sucursal_id,
+        insumo_id: item.insumo ? item.insumo.id : null,
+        descripcion: item.insumo ? item.insumo.nombre + (item.insumo.modelo ? " — " + item.insumo.modelo : "") : item.descripcion,
+        cantidad: item.cantidad,
+        fecha_envio: item.fecha || document.getElementById("envioFecha").value,
+        responsable_envio: document.getElementById("envioResponsable").value.trim(),
+        observaciones: document.getElementById("envioObs").value.trim(),
+        estado: "abierto",
+      });
+      if (adjuntos.length) await subirComprobantes(creado.id, adjuntos, (t) => status(t));
+    }
+    ADJ_PENDIENTES = []; pintarPendientes();
+    document.getElementById("envioDescripcion").value = "";
+    document.getElementById("envioObs").value = "";
+    document.getElementById("scanPanel").classList.add("hidden");
+    await renderEnvios();
+    status(`✅ Se registraron ${items.length} envíos.`, "var(--success)");
+  } catch(e){
+    status("❌ " + e.message, "var(--danger)");
+  } finally { btn.disabled = false; }
+}
+document.getElementById("scanArchivo").addEventListener("change", async (ev) => {
+  const archivo = ev.target.files[0];
+  ev.target.value = "";  // permite volver a elegir el mismo archivo
+  if (!archivo) return;
+  const panel = document.getElementById("scanPanel");
+  panel.classList.remove("hidden");
+  document.getElementById("scanProgreso").classList.remove("hidden");
+  document.getElementById("scanResultado").innerHTML = "";
+  document.getElementById("scanItems").innerHTML = "";
+  document.getElementById("scanTicket").innerHTML = "";
+  document.getElementById("scanTextoBox").classList.add("hidden");
+  const vista = document.getElementById("scanVista");
+  vista.removeAttribute("src");
+  try {
+    scanAvance(2, "Abriendo el archivo…");
+    const canvas = await archivoACanvas(archivo);
+    vista.src = escalarCanvas(canvas, 900).toDataURL("image/jpeg", 0.7);
+    const pendiente = agregarPendiente(archivo, "", "escaneo");  // queda como comprobante
+    scanAvance(30, "Leyendo el documento…");
+    const lectura = await ocrInteligente(canvas);
+    const data = lectura.data;
+    if (lectura.rotacion) vista.src = escalarCanvas(lectura.canvas, 900).toDataURL("image/jpeg", 0.7);
+    pendiente.texto_ocr = data.text || "";
+    pendiente.rotacion = lectura.rotacion;
+    document.getElementById("scanTexto").textContent = data.text;
+    document.getElementById("scanTextoBox").classList.remove("hidden");
+
+    if (!ESTADO.sucursales.length) ESTADO.sucursales = await api("GET", "/api/sucursales");
+    if (!ESTADO.insumos.length) ESTADO.insumos = await api("GET", "/api/insumos");
+    const {r, guardar} = analizarOCR(data, ESTADO.sucursales, ESTADO.insumos);
+    pendiente.datos_ocr = guardar;
+
+    ESTADO.envios = await api("GET", "/api/envios");
+    const codigo = detectarTicket(data.text);
+    const ticket = codigo ? ESTADO.envios.find(e => codigoTicket(e) === codigo) : null;
+    document.getElementById("scanProgreso").classList.add("hidden");
+    if (ticket){
+      // El documento trae su número de ticket: no hace falta cargar nada a mano
+      mostrarTicketScan(r, pendiente, [{env: ticket}], true);
+      mostrarResultadoScan(r, true);
+      status(`🎫 Es el ticket ${codigo}. Tocá «Adjuntar y cerrar ticket».`, "var(--success)");
+      return;
+    }
+    llenarFormularioDesdeScan(r);
+    const sugeridos = sugerirTickets(r);
+    if (sugeridos.length) mostrarTicketScan(r, pendiente, sugeridos, false);
+    mostrarResultadoScan(r);
+    const encontrados = [r.items.length, r.sucursal, r.fecha, r.responsable].filter(Boolean).length;
+    status(encontrados >= 3
+      ? `✅ Documento leído (${NOMBRES_DOC[r.tipo] || "documento"}${lectura.rotacion ? `, venía girado ${lectura.rotacion}°` : ""}); queda adjunto como comprobante. Revisá los campos resaltados${r.sucursal ? "" : ", elegí la sucursal"} y tocá «Registrar envío».`
+      : "⚠ Se leyó solo una parte del documento. Completá a mano lo que falte (lo escrito a mano no se puede leer; si es una foto, que sea nítida y derecha).",
+      encontrados >= 3 ? "var(--success)" : "var(--warning)");
+  } catch(e){
+    scanAvance(0, "❌ " + e.message);
+    status("❌ " + e.message, "var(--danger)");
+  }
+});
+
+// ══════════════════════════════════════════════════════════════════════════
+//  COMPROBANTES: archivos adjuntos a cada envío (acuses escaneados, fotos,
+//  remitos, etc.). Se guardan en el servidor, en la carpeta comprobantes/.
+// ══════════════════════════════════════════════════════════════════════════
+let ADJ_PENDIENTES = [];   // [{file, texto_ocr, origen}] — se suben al registrar el envío
+
+function tamanoLegible(b){
+  if (b == null) return "";
+  if (b < 1024) return b + " B";
+  if (b < 1024 * 1024) return Math.round(b / 1024) + " KB";
+  return (b / 1024 / 1024).toFixed(1) + " MB";
+}
+function esImagen(tipo, nombre){ return /^image\//.test(tipo || "") || /\.(jpe?g|png|webp|gif|bmp)$/i.test(nombre || ""); }
+function esPDF(tipo, nombre){ return tipo === "application/pdf" || /\.pdf$/i.test(nombre || ""); }
+function iconoArchivo(tipo, nombre){
+  if (esPDF(tipo, nombre)) return "📄";
+  if (esImagen(tipo, nombre)) return "🖼";
+  if (/\.xlsx?$/i.test(nombre || "")) return "📊";
+  if (/\.docx?$/i.test(nombre || "")) return "📝";
+  return "📎";
+}
+
+function agregarPendiente(file, texto_ocr, origen){
+  if (origen === "escaneo") ADJ_PENDIENTES = ADJ_PENDIENTES.filter(p => p.origen !== "escaneo");
+  const p = {file, texto_ocr: texto_ocr || "", origen: origen || "manual"};
+  ADJ_PENDIENTES.push(p);
+  pintarPendientes();
+  return p;
+}
+function pintarPendientes(){
+  const cont = document.getElementById("adjPendientes");
+  cont.innerHTML = "";
+  if (!ADJ_PENDIENTES.length){
+    cont.append(el("span", {class:"adj-vacio"}, "Sin archivos. El acuse escaneado se agrega solo; podés sumar otros (remito, foto de la entrega…)."));
+    return;
+  }
+  ADJ_PENDIENTES.forEach((p, i) => cont.append(el("span", {class:"adj-chip", title: p.file.name},
+    iconoArchivo(p.file.type, p.file.name) + " ",
+    el("span", {class:"adj-nombre"}, p.file.name),
+    el("small", {}, " " + tamanoLegible(p.file.size) + (p.origen === "escaneo" ? " · escaneado" : "")),
+    el("span", {class:"link-x", title:"Quitar", onclick: () => { ADJ_PENDIENTES.splice(i, 1); pintarPendientes(); }}, " ✕"))));
+}
+document.getElementById("adjArchivos").addEventListener("change", (ev) => {
+  [...ev.target.files].forEach(f => agregarPendiente(f, "", "manual"));
+  ev.target.value = "";
+});
+
+// Las fotos de celular pesan mucho: si una imagen pasa de 1,5 MB se achica
+// (máx. 2200 px, JPG calidad 85%), que sigue siendo perfectamente legible.
+async function prepararArchivo(file){
+  if (!esImagen(file.type, file.name) || /gif$/i.test(file.type) || file.size <= 1.5 * 1024 * 1024) return file;
+  try {
+    const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = URL.createObjectURL(file); });
+    const escala = Math.min(1, 2200 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * escala); c.height = Math.round(img.naturalHeight * escala);
+    const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(img.src);
+    const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.85));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", {type: "image/jpeg"});
+  } catch(e){ return file; }
+}
+function aBase64(file){
+  return new Promise((ok, mal) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).split(",")[1] || "");
+    r.onerror = () => mal(new Error("No se pudo leer " + file.name));
+    r.readAsDataURL(file);
+  });
+}
+// Sube los archivos de a uno (así un archivo grande no traba a los demás)
+async function subirComprobantes(envioId, lista, avance){
+  let n = 0;
+  for (const p of lista){
+    n++;
+    if (avance) avance(`Subiendo comprobante ${n} de ${lista.length}…`);
+    const f = await prepararArchivo(p.file);
+    await api("POST", `/api/envios/${envioId}/comprobantes`, {
+      archivos: [{nombre: f.name, tipo: f.type, datos: await aBase64(f), texto_ocr: p.texto_ocr || "",
+                  rotacion: p.rotacion || 0, datos_ocr: p.datos_ocr || null}]
+    });
+  }
+}
+
+// ── Visor de comprobantes ────────────────────────────────────────────────
+const VISOR = { envioId: null, compId: null, render: 0 };
+
+function envioPorId(id){ return ESTADO.envios.find(e => e.id === id); }
+function urlComprobante(c, descargar){
+  return "/comprobantes/" + encodeURIComponent(c.archivo) + (descargar ? "?descargar=1&nombre=" + encodeURIComponent(c.nombre) : "");
+}
+async function abrirVisor(envioId, compId){
+  VISOR.envioId = envioId;
+  const env = envioPorId(envioId);
+  if (!env) return;
+  const comps = env.comprobantes || [];
+  VISOR.compId = compId ?? (comps.length ? comps[comps.length - 1].id : null);
+  document.getElementById("visor").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  pintarVisor();
+}
+function cerrarVisor(){
+  document.getElementById("visor").classList.add("hidden");
+  document.body.style.overflow = "";
+  VISOR.envioId = null; VISOR.render++;
+}
+document.getElementById("visorCerrar").addEventListener("click", cerrarVisor);
+document.getElementById("visor").addEventListener("click", (e) => { if (e.target.id === "visor") cerrarVisor(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && VISOR.envioId !== null) cerrarVisor(); });
+
+async function recargarEnvio(id){
+  ESTADO.envios = await api("GET", "/api/envios");
+  pintarResumenVerificar();
+  pintarTablaEnvios();
+  return envioPorId(id);
+}
+
+function pintarVisor(){
+  const env = envioPorId(VISOR.envioId);
+  if (!env){ cerrarVisor(); return; }
+  const comps = env.comprobantes || [];
+  const comp = comps.find(c => c.id === VISOR.compId) || null;
+  document.getElementById("visorTitulo").textContent =
+    `🎫 ${codigoTicket(env)} — ${sucursalDeEnvio(env)} · ${env.fecha_envio ? env.fecha_envio.split("-").reverse().join("/") : ""}`;
+
+  // Pestañas con los comprobantes + botón agregar
+  const tiras = document.getElementById("visorTiras");
+  tiras.innerHTML = "";
+  comps.forEach((c, i) => tiras.append(el("button", {
+      class: "visor-tira" + (comp && c.id === comp.id ? " activa" : ""), title: c.nombre,
+      onclick: () => { VISOR.compId = c.id; pintarVisor(); }},
+    iconoArchivo(c.tipo, c.nombre) + " " + (i + 1) + ". " + (c.nombre.length > 26 ? c.nombre.slice(0, 24) + "…" : c.nombre))));
+  tiras.append(el("label", {class:"visor-tira agregar", for:"visorAgregar"}, "＋ Agregar"));
+
+  pintarVistaPrevia(comp);
+  pintarDatosVisor(env, comp);
+}
+
+async function pintarVistaPrevia(comp){
+  const cont = document.getElementById("visorDoc");
+  const turno = ++VISOR.render;
+  cont.innerHTML = "";
+  if (!comp){
+    cont.append(el("div", {class:"visor-vacio"},
+      el("div", {style:"font-size:42px"}, "📎"),
+      el("div", {}, "Este ticket todavía no tiene comprobantes."),
+      el("div", {class:"muted", style:"margin-top:6px"}, "Cuando vuelva el acuse firmado, escanealo y cargalo acá: el ticket se cierra solo."),
+      el("label", {class:"btn violeta", for:"visorAgregar", style:"margin-top:12px;display:inline-block;text-transform:none;letter-spacing:0;font-size:13px;color:var(--bg)"}, "📎 Agregar comprobantes")));
+    return;
+  }
+  const url = urlComprobante(comp);
+  const rot = comp.rotacion || 0;
+  if (esImagen(comp.tipo, comp.nombre) && !rot){
+    cont.append(el("img", {src: url, alt: comp.nombre, class:"visor-img"}));
+  } else if (esImagen(comp.tipo, comp.nombre)){
+    const img = new Image();
+    img.onload = () => {
+      if (turno !== VISOR.render) return;
+      const c = document.createElement("canvas");
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      c.getContext("2d").drawImage(img, 0, 0);
+      const r = rotarCanvas(c, rot); r.className = "visor-img";
+      cont.append(r);
+    };
+    img.src = url;
+  } else if (esPDF(comp.tipo, comp.nombre)){
+    const aviso = el("div", {class:"visor-cargando"}, "Cargando PDF…");
+    cont.append(aviso);
+    try {
+      await cargarScript("/static/vendor/pdfjs/pdf.min.js");
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "/static/vendor/pdfjs/pdf.worker.min.js";
+      const pdf = await pdfjsLib.getDocument(url).promise;
+      if (turno !== VISOR.render) return;
+      aviso.remove();
+      const ancho = Math.max(320, cont.clientWidth - 24);
+      const paginas = Math.min(pdf.numPages, 15);
+      for (let n = 1; n <= paginas; n++){
+        const pag = await pdf.getPage(n);
+        if (turno !== VISOR.render) return;
+        const giro = (pag.rotate + rot) % 360;
+        const base = pag.getViewport({scale: 1, rotation: giro});
+        const vp = pag.getViewport({scale: (ancho / base.width) * (window.devicePixelRatio || 1), rotation: giro});
+        const c = document.createElement("canvas");
+        c.width = vp.width; c.height = vp.height; c.className = "visor-pag";
+        cont.append(c);
+        await pag.render({canvasContext: c.getContext("2d"), viewport: vp}).promise;
+      }
+      if (pdf.numPages > paginas) cont.append(el("div", {class:"visor-cargando"}, `(Se muestran ${paginas} de ${pdf.numPages} páginas — abrilo para ver el resto)`));
+    } catch(e){
+      aviso.textContent = "No se pudo mostrar el PDF: " + e.message;
+    }
+  } else {
+    cont.append(el("div", {class:"visor-vacio"},
+      el("div", {style:"font-size:42px"}, iconoArchivo(comp.tipo, comp.nombre)),
+      el("div", {}, comp.nombre),
+      el("div", {class:"muted", style:"margin:6px 0 12px"}, "Los archivos de Word / Excel no se pueden previsualizar acá. Descargalo para abrirlo."),
+      el("a", {class:"btn", href: urlComprobante(comp, true)}, "⬇ Descargar")));
+  }
+}
+
+function filaDato(etiqueta, valor, extra){
+  return el("div", {class:"dato"}, el("span", {class:"dato-et"}, etiqueta), el("span", {class:"dato-val"}, valor || "—", extra || ""));
+}
+function pintarDatosVisor(env, comp){
+  const cont = document.getElementById("visorDatos");
+  cont.innerHTML = "";
+  const suc = ESTADO.sucursales.find(s => String(s.id) === String(env.sucursal_id));
+  const dias = diasDesde(env.fecha_envio);
+  const cerrado = estaCerrado(env);
+  const doc = env.documento_generado;
+  const urlDoc = doc ? "/comprobantes/" + encodeURIComponent(doc.archivo) + "?descargar=1&nombre=" + encodeURIComponent(doc.nombre) : "";
+
+  cont.append(el("h3", {}, "🎫 Ticket " + codigoTicket(env)),
+    filaDato("Estado", el("span", {}, badgeEstado(env),
+      cerrado && fechaCierre(env) ? el("small", {class:"muted-in"}, " el " + fechaCierre(env).split("-").reverse().join("/")) : "",
+      !cerrado ? el("small", {class:"muted-in"}, " — se cierra al cargar el comprobante") : "")),
+    filaDato("Origen", env.origen === "documento" ? `Documento generado (${env.plantilla || ""})` : "Registro manual",
+      doc ? el("span", {}, " · ", el("a", {href: urlDoc, style:"color:var(--accent)"}, "⬇ descargar")) : ""),
+    el("div", {class:"fila-botones", style:"justify-content:flex-start;flex-wrap:wrap"},
+      !cerrado ? el("label", {class:"btn", for:"visorAgregar", style:"text-transform:none;letter-spacing:0;font-size:13px;margin:0;color:var(--bg)"}, "📎 Cerrar con comprobante") : "",
+      el("button", {class:"btn secundario", onclick: async () => {
+        if (!cerrado && !confirm("¿Cerrar el ticket sin comprobante?")) return;
+        await cambiarEstadoTicket(env.id, !cerrado);
+        await recargarEnvio(env.id); pintarVisor(); }},
+        cerrado ? "Reabrir ticket" : "Cerrar sin comprobante")));
+
+  cont.append(el("h3", {}, "📦 Datos del envío"),
+    filaDato("Sucursal", suc ? suc.nombre : sucursalDeEnvio(env)),
+    suc && (suc.encargado || suc.contacto) ? filaDato("Encargado", [suc.encargado, suc.contacto].filter(Boolean).join(" · ")) : "",
+    filaDato("Insumo", env.descripcion),
+    filaDato("Cantidad", String(env.cantidad ?? "")),
+    filaDato("Stock", (env.stock_descontado || []).length ? "Descontado: " + textoStockDescontado(env.stock_descontado)
+      : "No se descontó (no coincide con ningún insumo de la lista)"),
+    filaDato("Fecha de envío", env.fecha_envio ? env.fecha_envio.split("-").reverse().join("/") : "", dias !== null ? el("small", {class:"muted-in"}, ` (hace ${dias} día${dias === 1 ? "" : "s"})`) : ""),
+    filaDato("Responsable", env.responsable_envio),
+    env.observaciones ? filaDato("Observaciones", env.observaciones) : "",
+    filaDato("Comprobantes", String((env.comprobantes || []).length)));
+
+  if (!comp) return;
+
+  cont.append(el("h3", {}, iconoArchivo(comp.tipo, comp.nombre) + " Este comprobante"),
+    filaDato("Archivo", comp.nombre),
+    filaDato("Tamaño", tamanoLegible(comp.tamano)),
+    filaDato("Subido", (comp.subido || "").replace("T", " ").slice(0, 16).split(" ").map((x, i) => i === 0 ? x.split("-").reverse().join("/") : x).join(" ")),
+    el("div", {class:"fila-botones", style:"justify-content:flex-start;flex-wrap:wrap"},
+      el("a", {class:"btn secundario", href: urlComprobante(comp), target:"_blank", rel:"noopener"}, "↗ Abrir"),
+      el("a", {class:"btn secundario", href: urlComprobante(comp, true)}, "⬇ Descargar"),
+      (esImagen(comp.tipo, comp.nombre) || esPDF(comp.tipo, comp.nombre))
+        ? el("button", {class:"btn secundario", title:"Girar la vista 90°", onclick: () => girarComprobante(env, comp)}, "⟳ Girar") : "",
+      el("button", {class:"btn peligro", onclick: () => eliminarComprobante(env.id, comp)}, "🗑 Eliminar")));
+
+  // Datos leídos del documento (OCR)
+  const caja = el("div", {id:"visorLeidos"});
+  cont.append(el("h3", {}, "🔍 Datos leídos del documento"), caja);
+  if (comp.texto_ocr){
+    pintarDatosLeidos(caja, env, comp);
+  } else if (esImagen(comp.tipo, comp.nombre) || esPDF(comp.tipo, comp.nombre)){
+    leerComprobante(env, comp, caja);
+  } else {
+    caja.append(el("div", {class:"muted"}, "No disponible para este tipo de archivo."));
+  }
+}
+
+function pintarDatosLeidos(caja, env, comp){
+  caja.innerHTML = "";
+  const texto = comp.texto_ocr || "";
+  const r = analisisGuardado(comp, ESTADO.sucursales, ESTADO.insumos);
+  const et = ETIQ(r.tipo);
+  const it = r.items[0];
+  const nada = !it && !r.fecha && !r.sucursal && !r.responsable;
+  if (nada){
+    caja.append(el("div", {class:"muted"}, "No se reconocieron datos de un acuse o constancia en este documento" +
+      (r.tipo === "constancia" ? " (si las filas están escritas a mano, el lector no las puede interpretar)." : ".")));
+  } else {
+    // Compara lo leído con lo registrado y avisa si algo no coincide
+    const chk = (ok, txt) => el("span", {class: ok ? "coincide" : "no-coincide", title: ok ? "Coincide con el registro" : txt}, ok ? " ✔" : " ⚠ " + txt);
+    caja.append(filaDato("Documento", NOMBRES_DOC[r.tipo] || "Documento"));
+    const codLeido = detectarTicket(texto);
+    if (codLeido) caja.append(filaDato("Ticket", codLeido, chk(codLeido === codigoTicket(env), `este es el ${codigoTicket(env)}`)));
+    if (r.empresa) caja.append(filaDato("Empresa", r.empresa));
+    if (it){
+      const totalCant = r.items.reduce((a, x) => a + x.cantidad, 0);
+      caja.append(filaDato("Contenido", r.items.map(x => `(${x.cantidad}) ${x.descripcion}`).join(", "),
+        chk(Number(env.cantidad) === totalCant, `en el registro: ${env.cantidad}`)));
+    }
+    if (r.sucursal || (r.tipo !== "constancia" && r.sucursalTexto)) caja.append(filaDato("Sucursal", r.sucursal ? r.sucursal.nombre : r.sucursalTexto,
+      chk(r.sucursal && String(r.sucursal.id) === String(env.sucursal_id), `en el registro: ${nombreSucursal(env.sucursal_id)}`)));
+    if (r.fecha) caja.append(filaDato("Fecha", r.fecha.split("-").reverse().join("/"),
+      chk(r.fecha === env.fecha_envio, `en el registro: ${(env.fecha_envio || "").split("-").reverse().join("/")}`)));
+    if (r.responsable) caja.append(filaDato(et.resp, r.responsable));
+    if (r.para) caja.append(filaDato(et.para, r.para));
+    if (r.area) caja.append(filaDato("Área", r.area));
+    if (r.tipo === "constancia" && r.filas.length > 1){
+      caja.append(el("div", {class:"muted", style:"margin:8px 0 4px"}, `Filas leídas (${r.filas.length}):`));
+      r.filas.forEach(f => caja.append(el("div", {class:"dato"}, el("span", {class:"dato-et"}, f.fecha ? f.fecha.split("-").reverse().join("/") : "—"),
+        el("span", {class:"dato-val"}, `(${f.cantidad}) ${f.descripcion}` + (f.uso ? ` → ${f.uso}` : "")))));
+    }
+  }
+  caja.append(el("div", {class:"fila-botones", style:"justify-content:flex-start"},
+    el("button", {class:"btn secundario", onclick: () => leerComprobante(env, comp, caja, true)}, "🔍 Volver a leer")));
+  caja.append(el("details", {class:"visor-texto"}, el("summary", {}, "Ver texto completo"), el("pre", {}, texto)));
+}
+
+async function leerComprobante(env, comp, caja, forzar){
+  const turno = VISOR.render;
+  caja.innerHTML = "";
+  const estado = el("div", {class:"muted"}, "Leyendo el documento…");
+  caja.append(estado);
+  try {
+    const blob = await (await fetch(urlComprobante(comp))).blob();
+    const file = new File([blob], comp.nombre, {type: comp.tipo});
+    const canvas = await archivoACanvas(file);
+    const lectura = await ocrInteligente(canvas, forzar ? 0 : (comp.rotacion || 0));
+    const {guardar} = analizarOCR(lectura.data, ESTADO.sucursales, ESTADO.insumos);
+    comp.texto_ocr = lectura.data.text || "";
+    comp.datos_ocr = guardar;
+    const cambioGiro = (comp.rotacion || 0) !== lectura.rotacion;
+    comp.rotacion = lectura.rotacion;
+    api("PUT", `/api/envios/${env.id}/comprobantes/${comp.id}`,
+        {texto_ocr: comp.texto_ocr, datos_ocr: guardar, rotacion: comp.rotacion}).catch(() => {});
+    if (turno === VISOR.render && document.body.contains(caja)){
+      pintarDatosLeidos(caja, env, comp);
+      if (cambioGiro) pintarVistaPrevia(comp);
+    }
+  } catch(e){
+    estado.textContent = "No se pudo leer el documento: " + e.message;
+  }
+}
+
+async function girarComprobante(env, comp){
+  comp.rotacion = ((comp.rotacion || 0) + 90) % 360;
+  pintarVistaPrevia(comp);
+  try { await api("PUT", `/api/envios/${env.id}/comprobantes/${comp.id}`, {rotacion: comp.rotacion}); }
+  catch(e){ status("❌ " + e.message, "var(--danger)"); }
+}
+
+async function eliminarComprobante(envioId, comp){
+  if (!confirm(`¿Eliminar el comprobante "${comp.nombre}"? No se puede deshacer.`)) return;
+  try {
+    await api("DELETE", `/api/envios/${envioId}/comprobantes/${comp.id}`);
+    VISOR.compId = null;
+    await recargarEnvio(envioId);
+    const env = envioPorId(envioId);
+    const comps = (env && env.comprobantes) || [];
+    VISOR.compId = comps.length ? comps[comps.length - 1].id : null;
+    pintarVisor();
+    status("🗑 Comprobante eliminado.");
+  } catch(e){ status("❌ " + e.message, "var(--danger)"); }
+}
+
+document.getElementById("visorAgregar").addEventListener("change", async (ev) => {
+  const files = [...ev.target.files];
+  ev.target.value = "";
+  if (!files.length || VISOR.envioId === null) return;
+  const id = VISOR.envioId;
+  try {
+    await subirComprobantes(id, files.map(f => ({file: f})), (t) => status(t));
+    const env = await recargarEnvio(id);
+    const comps = (env && env.comprobantes) || [];
+    VISOR.compId = comps.length ? comps[comps.length - 1].id : null;
+    if (VISOR.envioId === id) pintarVisor();
+    status(`✅ Se agregaron ${files.length} comprobante${files.length === 1 ? "" : "s"}${env && estaCerrado(env) ? ` — ticket ${codigoTicket(env)} cerrado` : ""}.`, "var(--success)");
+  } catch(e){ status("❌ " + e.message, "var(--danger)"); }
+});
+
+// ══════════════════════════════════════════════════════════════════════════
+//  ADMINISTRAR PLANTILLAS
+// ══════════════════════════════════════════════════════════════════════════
+async function renderListaPlantillas(){
+  ESTADO.plantillas = await api("GET", "/api/plantillas");
+  const tbody = document.querySelector("#listaPlantillas tbody");
+  tbody.innerHTML = "";
+  Object.entries(ESTADO.plantillas).forEach(([nombre, tpl]) => {
+    tbody.append(el("tr", {style:"cursor:pointer", onclick:()=>abrirEditorPlantilla(nombre)},
+      el("td", {}, nombre),
+      el("td", {}, el("span", {class:"pill-grupo"}, (tpl.tipo||"docx").toUpperCase())),
+      el("td", {}, el("span", {class:"link-x", onclick:(e)=>{e.stopPropagation(); eliminarPlantilla(nombre);}}, "✕"))
+    ));
+  });
+}
+async function eliminarPlantilla(nombre){
+  if (!confirm(`¿Eliminar la plantilla "${nombre}"? (el archivo no se borra del servidor)`)) return;
+  await api("DELETE", "/api/plantillas/" + encodeURIComponent(nombre));
+  renderListaPlantillas();
+  document.getElementById("editorPlantilla").innerHTML = "";
+  document.getElementById("editorPlantilla").append(el("div", {class:"empty"}, "← Elegí una plantilla o creá una nueva"));
+}
+document.getElementById("btnNuevaPlantilla").addEventListener("click", () => abrirEditorPlantilla(null));
+
+function abrirEditorPlantilla(nombreExistente){
+  const tpl = nombreExistente ? ESTADO.plantillas[nombreExistente] : {archivo:"", tipo:"docx", campos:[]};
+  const cont = document.getElementById("editorPlantilla");
+  cont.innerHTML = "";
+
+  const campoNombre = el("input", {value: nombreExistente || ""});
+  const campoArchivo = el("input", {value: tpl.archivo || "", placeholder:"nombre_archivo.docx"});
+  const inputSubir = el("input", {type:"file", accept:".docx,.xlsx"});
+
+  cont.append(
+    el("div", {class:"field"}, el("label",{},"Nombre de la plantilla"), campoNombre),
+    el("div", {class:"field"}, el("label",{},"Archivo (en la carpeta plantillas/, o subilo)"), campoArchivo, el("div",{style:"margin-top:6px"}, inputSubir))
+  );
+
+  const camposCont = el("div", {});
+  cont.append(el("div", {class:"toolbar"},
+      el("strong",{},"Campos a reemplazar"),
+      el("button", {class:"btn violeta", onclick:()=>agregarFilaCampo(camposCont)}, "+ Campo"),
+      el("button", {class:"btn secundario", onclick:()=>detectarCampos(campoArchivo.value, camposCont)}, "🔍 Detectar del documento")
+  ));
+  cont.append(camposCont);
+  (tpl.campos || []).forEach(c => agregarFilaCampo(camposCont, c));
+
+  const xcolsCont = el("div", {});
+  cont.append(el("div", {class:"toolbar", style:"margin-top:16px"},
+      el("strong",{},"Columnas de ítems (solo Excel con filas repetibles)"),
+      el("button", {class:"btn secundario", onclick:()=>agregarFilaXcol(xcolsCont)}, "+ Columna")
+  ));
+  const filaDatos = el("input", {type:"number", value: tpl.xlsx_fila_datos || 8, style:"width:80px;display:inline-block"});
+  cont.append(el("div", {class:"field"}, el("label",{},"Primera fila de datos"), filaDatos));
+  cont.append(xcolsCont);
+  (tpl.xlsx_columnas || []).forEach(c => agregarFilaXcol(xcolsCont, c));
+
+  cont.append(el("div", {class:"fila-botones"},
+    el("button", {class:"btn", onclick: async () => {
+      const campos = [...camposCont.querySelectorAll(".fila-campo")].map(f => ({
+        id: f.querySelector(".c-id").value.trim(),
+        label: f.querySelector(".c-label").value.trim(),
+        marcador: f.querySelector(".c-marcador").value.trim(),
+        tipo: f.querySelector(".c-tipo").value,
+      })).filter(c => c.id && c.label && c.marcador);
+
+      const xlsx_columnas = [...xcolsCont.querySelectorAll(".fila-xcol")].map(f => ({
+        col: f.querySelector(".x-col").value.trim().toUpperCase(),
+        label: f.querySelector(".x-label").value.trim(),
+        tipo: f.querySelector(".x-tipo").value,
+      })).filter(c => c.col && c.label);
+
+      const body = {
+        nombre: campoNombre.value.trim(),
+        nombre_anterior: nombreExistente || "",
+        archivo: campoArchivo.value.trim(),
+        campos,
+        xlsx_columnas,
+        xlsx_fila_datos: Number(filaDatos.value || 8),
+      };
+      if (!body.nombre){ status("⚠ Falta el nombre.", "var(--danger)"); return; }
+
+      if (inputSubir.files[0]){
+        body.archivo_nombre = inputSubir.files[0].name;
+        body.archivo = inputSubir.files[0].name;
+        body.archivo_datos = await archivoABase64(inputSubir.files[0]);
+      }
+
+      await api("POST", "/api/plantillas", body);
+      status("✅ Plantilla guardada.", "var(--success)");
+      renderListaPlantillas();
+    }}, "💾 Guardar cambios")
+  ));
+}
+
+function archivoABase64(file){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function agregarFilaCampo(cont, c){
+  const fila = el("div", {class:"fila-campo", style:"display:grid;grid-template-columns:1fr 1fr 1.4fr auto auto;gap:6px;margin-bottom:6px"});
+  const id = el("input", {class:"c-id", placeholder:"id", value:c?.id||""});
+  const lbl = el("input", {class:"c-label", placeholder:"Etiqueta", value:c?.label||""});
+  const mrc = el("input", {class:"c-marcador", placeholder:"Texto exacto en el documento", value:c?.marcador||""});
+  const tipo = el("select", {class:"c-tipo"});
+  ["texto","fecha","sucursal"].forEach(t => {
+    const o = el("option", {value:t}, t);
+    if (c?.tipo === t) o.setAttribute("selected","");
+    tipo.append(o);
+  });
+  const del = el("button", {class:"btn peligro", onclick:()=>fila.remove()}, "✕");
+  fila.append(id, lbl, mrc, tipo, del);
+  cont.append(fila);
+}
+function agregarFilaXcol(cont, c){
+  const fila = el("div", {class:"fila-xcol", style:"display:grid;grid-template-columns:100px 1fr 140px auto;gap:6px;margin-bottom:6px"});
+  const col = el("input", {class:"x-col", placeholder:"Columna (A,B..)", value:c?.col||""});
+  const lbl = el("input", {class:"x-label", placeholder:"Etiqueta", value:c?.label||""});
+  const tipo = el("select", {class:"x-tipo"});
+  ["texto","numero_auto"].forEach(t => {
+    const o = el("option", {value:t}, t);
+    if (c?.tipo === t) o.setAttribute("selected","");
+    tipo.append(o);
+  });
+  const del = el("button", {class:"btn peligro", onclick:()=>fila.remove()}, "✕");
+  fila.append(col, lbl, tipo, del);
+  cont.append(fila);
+}
+async function detectarCampos(nombreArchivo, camposCont){
+  if (!nombreArchivo){ status("⚠ Escribí o subí primero el archivo.", "var(--danger)"); return; }
+  try {
+    const resp = await api("POST", "/api/plantillas_detectar", {archivo: nombreArchivo});
+    const marcadoresActuales = new Set([...camposCont.querySelectorAll(".c-marcador")].map(i=>i.value));
+    const win = window.open("", "_blank", "width=560,height=600");
+    win.document.write("<h3 style='font-family:sans-serif'>Elegí los textos a agregar como campo</h3>");
+    resp.textos.forEach(t => {
+      if (marcadoresActuales.has(t)) return;
+      const lbl = win.document.createElement("label");
+      lbl.style.display = "block"; lbl.style.fontFamily = "monospace"; lbl.style.margin = "4px 0";
+      const chk = win.document.createElement("input"); chk.type = "checkbox"; chk.value = t;
+      lbl.append(chk, " " + t);
+      win.document.body.append(lbl);
+    });
+    const btn = win.document.createElement("button");
+    btn.textContent = "Agregar seleccionados";
+    btn.onclick = () => {
+      win.document.querySelectorAll("input[type=checkbox]:checked").forEach(chk => {
+        const texto = chk.value;
+        const cid = texto.slice(0,18).toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"") || "campo";
+        agregarFilaCampo(camposCont, {id:cid, label:texto.slice(0,40), marcador:texto, tipo:"texto"});
+      });
+      win.close();
+    };
+    win.document.body.append(btn);
+  } catch(e){ status("❌ " + e.message, "var(--danger)"); }
+}
+
+// ── arranque ─────────────────────────────────────────────────────────────
+(async function iniciar(){
+  document.getElementById("verPie").textContent = VERSION_PANEL;
+  pintarPendientes();
+  try { if (localStorage.getItem("crearTicket") === "0") document.getElementById("chkCrearTicket").checked = false; } catch(e){}
+  cambiarTab("generar");
+  await chequearConexion();
+  setInterval(chequearConexion, 15000);
+  try {
+    ESTADO.sucursales = await api("GET", "/api/sucursales");
+    ESTADO.insumos = await api("GET", "/api/insumos");
+    await cargarPlantillasSelect();
+  } catch(e){ status("❌ No se pudo conectar al servidor.", "var(--danger)"); }
+})();
+</script>
+</body>
+</html>

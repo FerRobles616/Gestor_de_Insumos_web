@@ -1,0 +1,6 @@
+# Datos reales: nunca subir
+__pycache__/
+*.pyc
+datos/*
+!datos/.gitkeep
+postgresql/02_datos.sql
